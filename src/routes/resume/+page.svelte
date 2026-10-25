@@ -33,25 +33,43 @@
 
 	// `roles` rather than a single role: a promotion within one employer is worth
 	// showing, and stacking the titles under one org keeps each of them bound to
-	// that org when a CV parser reads the page. Newest first.
+	// that org when a CV parser reads the page. Each title carries its own
+	// bullets, so the step up in responsibility reads from the page itself.
+	// Newest first; months because a year alone hides an 18-month promotion.
 	const experience = [
 		{
 			org: 'Eclypsys',
 			roles: [
-				{ role: 'Senior Full Stack Developer', period: '2026 - present' },
-				{ role: 'Full Stack Developer', period: '2024 - 2026' }
-			],
-			bullets: [
-				'Lead developer on Village du Soir, an Odoo 18 platform for a Geneva venue: 45 custom modules, 164 API endpoints, 248 tests, Adyen and TWINT across 40 POS terminals, 400k+ orders.',
-				'Rewrote the customer app in TypeScript on Expo: 62 screens, half the code of the original, shipped over the air without app-store releases.',
-				'Made Redis optional behind a PostgreSQL fallback, clearing 5s request stalls and unblocking the move to Odoo.sh.'
+				{
+					role: 'Senior Full Stack Developer',
+					period: 'Jun 2026 - present',
+					bullets: [
+						"Sole developer of TOConline, the company's licensed Odoo connector for Portuguese invoicing: rebuilt its sync and licensing, and added ~19k lines of tests.",
+						"Moved Village du Soir onto Odoo.sh by refactoring Redis-dependent features onto PostgreSQL, then launched the v2 app and handed it to the client.",
+						'Delivered Odoo projects for 8 Swiss and Portuguese clients, including a Jobber migration, an Odoo 12 to 19 upgrade, and a SaaS to on-premise move.',
+						"Built VoIP calling and offline-first workflows for Pulso, the company's field-workforce app.",
+						'Review code, mentor new developers, write estimates, and work directly with PMs and clients.'
+					]
+				},
+				{
+					role: 'Full Stack Developer',
+					period: 'Dec 2024 - May 2026',
+					bullets: [
+						'Created 33 of 45 custom modules for Village du Soir, an Odoo 18 platform for a Geneva venue: booking, loyalty, and a POS suite on 42 Adyen terminals, 400k+ orders.',
+						"Built the v2 app solo, choosing the stack (TypeScript, Expo) and refining the client's design: 62 screens in half the code of v1, with over-the-air updates.",
+						"Built TOConline's first sync engine and licensing, plus Odoo 18 migrations for Delphica and Rochat Industrie."
+					]
+				}
 			]
 		},
 		{
 			org: 'Fed. Portuguesa de Artes Marciais Chinesas',
-			roles: [{ role: 'Administrative Technician', period: '2017 - 2024' }],
-			bullets: [
-				"Member database, member support, and the federation's website."
+			roles: [
+				{
+					role: 'Administrative Technician',
+					period: '2017 - 2024',
+					bullets: []
+				}
 			]
 		}
 	];
@@ -75,12 +93,7 @@
 		{
 			org: 'Code for All_',
 			period: '2024',
-			text: 'A 14-Week Intensive & Immersive Full Stack Programming Bootcamp'
-		},
-		{
-			org: 'Faculty of Arts and Humanities (FLUP)',
-			period: '2015 - 2018',
-			text: 'Applied Languages'
+			text: '14-week full-stack programming bootcamp'
 		},
 		{
 			org: 'Faculty of Sciences (FCUP)',
@@ -134,7 +147,7 @@
 			<header class="doc-head">
 				<div>
 					<h1>Hi,<br />I’m Luís Carvalho<span class="dot">.</span></h1>
-					<p class="tagline">A software developer.</p>
+					<p class="tagline">Senior Full Stack Developer.</p>
 				</div>
 				<span class="mark" aria-hidden="true">{@html logomark}</span>
 			</header>
@@ -144,7 +157,7 @@
 					<section>
 						<h2>Contact</h2>
 						<ul class="contact">
-							<li>Amarante, Portugal</li>
+							<li>Porto, Portugal</li>
 							<li><a href="mailto:prazerescarvalho@gmail.com">prazerescarvalho@gmail.com</a></li>
 							<li><a href="https://lepc.dev">lepc.dev</a></li>
 							<li>
@@ -157,26 +170,28 @@
 					<section>
 						<h2>Profile</h2>
 						<p>
-							Full-stack developer building production ERP, web and mobile systems: custom Odoo
-							modules in Python, React Native apps in TypeScript. A new framework is a ramp, not a
-							wall.
+							Senior full-stack developer building production ERP, web and mobile systems in Python
+							and TypeScript: custom Odoo modules, React Native apps, payment integrations and data
+							migrations. I own projects end to end, from client requirements and estimates through
+							architecture and code review to deployment.
 						</p>
 					</section>
 
-					<section>
+					<section class="skills">
 						<h2>Skills</h2>
 						{#each skills as { group, items }}
 							<h3>{group}</h3>
-							<ul class="chips">
-								{#each items as item}
-									<li>{item}</li>
-								{/each}
-							</ul>
+							<p>{items.join(', ')}</p>
 						{/each}
 					</section>
 
 					<section>
-						<h2>Projects</h2>
+						<h2>Languages</h2>
+						<p>English &amp; Portuguese</p>
+					</section>
+
+					<section>
+						<h2>Personal Projects</h2>
 						{#each projects as { name, url, text }}
 							<p class="project"><strong><a href={url}>{name}</a>:</strong> {text}</p>
 						{/each}
@@ -189,14 +204,16 @@
 						{#each experience as job}
 							<article>
 								<h3>{job.org}</h3>
-								{#each job.roles as { role, period }}
+								{#each job.roles as { role, period, bullets }}
 									<p class="meta">{role} <span class="sep">·</span> {period}</p>
+									{#if bullets.length}
+										<ul class="bullets">
+											{#each bullets as bullet}
+												<li>{bullet}</li>
+											{/each}
+										</ul>
+									{/if}
 								{/each}
-								<ul class="bullets">
-									{#each job.bullets as bullet}
-										<li>{bullet}</li>
-									{/each}
-								</ul>
 							</article>
 						{/each}
 					</section>
@@ -205,18 +222,10 @@
 						<h2>Education</h2>
 						{#each education as edu}
 							<article>
-								<h3>{edu.org}</h3>
-								<p class="meta"><span class="period start">{edu.period}</span></p>
+								<h3>{edu.org} <span class="sep">·</span> <span class="year">{edu.period}</span></h3>
 								<p>{edu.text}</p>
 							</article>
 						{/each}
-					</section>
-
-					<!-- Languages sits in the right column: the contact block grew with the
-					     location and profile links, and this is where the slack is. -->
-					<section>
-						<h2>Languages</h2>
-						<p>English &amp; Portuguese</p>
 					</section>
 				</div>
 			</div>
@@ -476,10 +485,10 @@
 		margin-inline: 0.2em;
 	}
 
-	/* Stacked titles under one employer read as one ladder, so they sit closer
-	   together than the 0.6em a paragraph would otherwise take. */
-	.meta + .meta {
-		margin-top: 0.25em;
+	/* A second title under the same employer opens a new block of bullets, so it
+	   takes more air than a paragraph but less than a new employer's 1.4em. */
+	.bullets + .meta {
+		margin-top: 1em;
 	}
 
 	/* Achievements scan far better as bullets than as a paragraph. The marker is
@@ -507,25 +516,25 @@
 		margin-top: 0.4em;
 	}
 
-	.chips {
-		list-style: none;
-		padding: 0;
-		margin: 0.6em 0 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.55em;
-	}
-
-	.chips li {
-		font-size: 1em;
-		font-weight: 400;
-		padding: 0.15em 0.8em;
-		border-radius: 0.2em;
-		background: color-mix(in srgb, var(--ink) 20%, transparent);
-	}
-
 	article + article {
 		margin-top: 1.5em;
+	}
+
+	/* Each skill group is a single line of text, so its label sits close to
+	   the group above it. */
+	.skills h3 {
+		margin-top: 0.9em;
+	}
+
+	.skills p {
+		margin-top: 0.3em;
+	}
+
+	/* The school's year rides on its heading, muted like the job periods. */
+	h3 .sep,
+	h3 .year {
+		font-weight: 400;
+		color: color-mix(in srgb, var(--ink) 50%, var(--paper));
 	}
 
 	/* Too narrow to hold an A4 sheet legibly, so stop pretending to be one and
