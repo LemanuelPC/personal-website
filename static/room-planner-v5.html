@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Basement Cinema v5 — Univicoustic Proposal</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { overflow: hidden; background: #0d0e12; font-family: 'Segoe UI', system-ui, sans-serif; }
+  canvas { display: block; }
+
+  .glass {
+    background: rgba(16,18,24,0.78); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.09); border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.45);
+  }
+  #title-bar {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    color: #eee; padding: 8px 22px; font-size: 13.5px; font-weight: 600;
+    z-index: 100; white-space: nowrap; letter-spacing: 0.3px;
+  }
+  #title-bar small { color: #8a8578; font-weight: 400; margin-left: 10px; }
+
+  #controls {
+    position: absolute; top: 64px; left: 12px;
+    color: #ddd; padding: 14px 16px; font-size: 12px;
+    z-index: 50; width: 292px;
+    max-height: calc(100vh - 84px); overflow-y: auto;
+  }
+  #controls::-webkit-scrollbar { width: 5px; }
+  #controls::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+  #controls h3 {
+    color: #d8a763; margin: 14px 0 7px; font-size: 10.5px;
+    text-transform: uppercase; letter-spacing: 1.6px; font-weight: 700;
+  }
+  #controls h3:first-child { margin-top: 0; }
+
+  .row { display: flex; align-items: center; margin: 5px 0; }
+  .row label { flex: 1; font-size: 11.5px; color: #c8c4bb; }
+  .row input[type="range"] { width: 92px; margin: 0 8px; accent-color: #d8a763; }
+  .row .v { width: 46px; text-align: right; font-size: 11px; color: #d8a763; font-weight: 600; }
+  .row select { background: #22242c; color: #ddd; border: 1px solid #3a3d47; padding: 3px 6px; border-radius: 6px; font-size: 11px; max-width: 165px; }
+  .row input[type="checkbox"] { accent-color: #d8a763; margin-right: 7px; }
+
+  .scenes { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 2px; }
+  .scenes button {
+    background: #22242c; color: #b9b5ac; border: 1px solid #3a3d47;
+    padding: 5px 10px; border-radius: 20px; cursor: pointer; font-size: 11px; font-family: inherit;
+  }
+  .scenes button.on { background: #d8a763; color: #1a1408; border-color: #d8a763; font-weight: 700; }
+
+  .stats {
+    background: rgba(216,167,99,0.07); border: 1px solid rgba(216,167,99,0.22);
+    border-radius: 8px; padding: 9px 11px; margin-top: 10px; font-size: 10.5px; line-height: 1.75;
+  }
+  .stats .sl { color: #8f8b83; }
+  .stats .sv { color: #d8a763; font-weight: 600; }
+  .stats .ok { color: #8fd18f; font-weight: 700; }
+  .stats .bad { color: #ff7b6b; font-weight: 700; }
+  .stats hr { border: none; border-top: 1px solid rgba(216,167,99,0.18); margin: 5px 0; }
+
+  .view-btn {
+    position: absolute; top: 64px; right: 12px; z-index: 60;
+    display: flex; flex-direction: column; gap: 6px; padding: 10px;
+  }
+  .view-btn button {
+    background: rgba(216,167,99,0.12); border: 1px solid rgba(216,167,99,0.35);
+    color: #d8a763; padding: 6px 14px; border-radius: 8px; cursor: pointer;
+    font-size: 11px; font-family: inherit;
+  }
+  .view-btn button:hover { background: rgba(216,167,99,0.28); }
+  .view-btn button.walk { background: rgba(143,209,143,0.12); border-color: rgba(143,209,143,0.4); color: #8fd18f; }
+
+  #info { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    color: #79756c; padding: 6px 16px; font-size: 11px; pointer-events: none; z-index: 40; }
+
+  .lbl { color: #eee; font-size: 10px; text-shadow: 0 0 5px #000, 0 0 5px #000; white-space: nowrap; pointer-events: none; }
+  .lbl.spk { font-weight: 700; }
+  .lbl.dim { color: #ffd166; font-weight: 600; }
+  .lbl.note { color: #a8c4d8; font-style: italic; }
+  .lbl.room { font-size: 12px; font-weight: 700; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+
+<div id="title-bar" class="glass">Basement Cinema v5 — with Univicoustic's proposal (V1, 27 Nov 2026)
+  <small>Economic on all 4 walls · panels placed as in their renders (positions estimated, not dimensioned)</small></div>
+
+<div class="view-btn glass">
+  <button onclick="setView('overview')">Overview</button>
+  <button onclick="setView('top')">Top Down</button>
+  <button onclick="setView('cinema')">To screen</button>
+  <button onclick="setView('back')">To back wall</button>
+  <button onclick="setView('lp')">Row 1</button>
+  <button onclick="setView('row2')">Row 2</button>
+  <button onclick="setView('office')">Office</button>
+  <button class="walk" id="walkBtn">⤓ Walk Inside</button>
+</div>
+
+<div id="controls" class="glass">
+  <h3>Lighting Scene</h3>
+  <div class="scenes" id="sceneBtns"></div>
+
+  <h3>Adjustable</h3>
+  <div class="row"><label>Screen size (16:9 AT)</label>
+    <input type="range" id="screen" min="100" max="135" step="1" value="120"><span class="v" id="screenV">120"</span></div>
+  <div class="row"><label>Row 1 viewing distance</label>
+    <input type="range" id="viewDist" min="2.4" max="3.6" step="0.05" value="3.0"><span class="v" id="viewDistV">3.00m</span></div>
+  <div class="row"><label>Row 1 sofa width (2-seater)</label>
+    <input type="range" id="sofaW" min="1.6" max="2.6" step="0.05" value="1.9"><span class="v" id="sofaWV">1.90m</span></div>
+  <div class="row"><label>Riser height</label>
+    <input type="range" id="riserH" min="0.28" max="0.50" step="0.01" value="0.45"><span class="v" id="riserHV">0.45m</span></div>
+  <div class="row"><label>Dividing wall</label>
+    <input type="range" id="divTh" min="0.12" max="0.30" step="0.001" value="0.133"><span class="v" id="divThV">0.13m</span></div>
+  <div class="row"><label>New east wall</label>
+    <input type="range" id="eastTh" min="0.12" max="0.25" step="0.001" value="0.133"><span class="v" id="eastThV">0.13m</span></div>
+  <div class="row"><label>Ceiling</label>
+    <select id="ceil">
+      <option value="flat" selected>Fake flat @ 2.36 m</option>
+      <option value="stepped">2.42 m + rear bulkhead 2.36</option>
+      <option value="bare">Bare slab @ 2.50 m</option>
+    </select></div>
+
+  <h3>Display</h3>
+  <div class="row"><input type="checkbox" id="tLabels" checked><label for="tLabels">Labels</label></div>
+  <div class="row"><input type="checkbox" id="tDims"><label for="tDims">Dimensions</label></div>
+  <div class="row"><input type="checkbox" id="tXray"><label for="tXray">Transparent walls</label></div>
+  <div class="row"><input type="checkbox" id="tCeil" checked><label for="tCeil">Cinema ceiling (auto-hides from above)</label></div>
+  <div class="row"><input type="checkbox" id="tStars" checked><label for="tStars">Star ceiling (black; lit in Game/Karaoke)</label></div>
+  <div class="row"><input type="checkbox" id="tTreat" checked><label for="tTreat">Univicoustic treatment</label></div>
+  <div class="row"><input type="checkbox" id="tStore" checked><label for="tStore">Our sideboard + rack (not in their drawings)</label></div>
+  <div class="row"><input type="checkbox" id="tVic"><label for="tVic">Vicycle in the ceiling void (2 × 40 mm)</label></div>
+  <div class="row"><input type="checkbox" id="tFurn" checked><label for="tFurn">Furniture</label></div>
+  <div class="row"><input type="checkbox" id="tCtx" checked><label for="tCtx">Context (stairs / hallway / laundry)</label></div>
+
+  <div class="stats" id="stats"></div>
+</div>
+
+<div id="info">Orbit: drag · Zoom: scroll · Pan: right-drag / WASD · Walk mode: WASD + mouse, Shift = run, Esc = exit</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+/* ============ MEASURED CONSTANTS (survey 2026-07-30) + TWO-ROW LAYOUT (v4) ============
+   Two-row changes vs the single-row MEP sheet:
+   SBL/SBR raised 1.20 → 1.50 (between-row compromise), TRL/TRR pulled 7.10 → 6.75
+   (sane rear-top angles for both rows; still clear of the duct soffit ending 6.94),
+   S2 integrated into the riser front face (grille) instead of the floor corner.     */
+const M = {
+  depth: 12.0, topW: 6.901, cinW: 4.422, slab: 2.50, // cinW recomputed: east wall corridor face flush with masonry (4.555) − eastTh
+  divLine: 5.463, stairsW: 1.24,   // dividing wall SOUTH of the pillar: office face = pillar south edge (5.33), thickness grows cinema-ward — recomputed in derived()
+  pillar: { z1: 4.70, z2: 5.33, prot: 0.16 },
+  hallWallZ: 10.209, hallWallTh: 0.11,
+  masonry: { x1: 4.255, x2: 4.555, stub: 0.09 },
+  laundry: { off: 0.09, d: 3.45, w: 2.33 },
+  duct: { len: 2.42, w: 0.48, z1: 6.46, z2: 6.94, under: 2.36 },
+  garage: { z1: 0.48, z2: 4.05, h: 2.21 },
+  north: { w1: 1.00, slider: 2.362, sliderTop: 2.27, w2: 1.762, win: 0.962, sill: 1.069, winTop: 2.28 },
+  acVent: { z1: 7.2, z2: 7.8, y1: 1.95, y2: 2.25 },
+  extTh: 0.30,
+  screenPlane: 11.30, screenBottom: 0.75, screenCx: 2.13,
+  pj: { x: 2.13, z: 7.55, lens: 2.05 },  // just south of the riser edge (7.35) — over the aisle, not over heads
+  door: { z1: 6.20, z2: 7.05, h: 2.05 }, // OUTWARD swing: hinge NORTH jamb (right side from corridor); opens ~140°, rests on dividing-wall corner
+  rack: { z1: 8.00, z2: 8.60, d: 0.55, h: 0.95 },   // 55 cm deep (receiver 38.9 cm + cables), see the rack brief// west wall on the floor, butted against the sideboard's north end
+  lpEar: 1.15,
+  spk: {
+    FL:{x:0.90,z:11.60,y:1.30}, C:{x:2.13,z:11.60,y:1.30}, FR:{x:3.36,z:11.60,y:1.30},
+    SL:{x:0.10,z:8.00,y:1.20},  SR:{x:4.15,z:8.00,y:1.20},
+    SBL:{x:1.03,z:0,y:1.50}, SBR:{x:3.23,z:0,y:1.50},   // z set at draw time: rear wall face + 0.08
+    TFL:{x:1.28,z:9.50}, TFR:{x:2.98,z:9.50}, TRL:{x:1.28,z:7.10}, TRR:{x:2.98,z:7.10}, // TR clear of soffit (6.46–6.94)
+  },
+  s1: {x:3.90,z:11.60},
+  riser: { z2: 7.35, cutX: 3.30 },      // full-width 2.0m platform; entry notch x>3.30 at the door (floor level)
+  // S2 = matched PB-1000 Pro, freestanding ON the riser rear-left (isolation feet) — in-riser sealed-sub idea dropped 2026-08-20
+  row2: { cx: 1.75, w: 2.9, earZ: 6.95 },
+  officeDoor: { x1: 4.68, x2: 5.53 },   // centred on the corridor axis (4.555–5.661)
+  hallDoor: { x1: 4.70, w: 0.89 },
+  cab: { z1: 8.6, z2: 10.4, d: 0.38, h: 0.55 },  // Japandi sideboard, west wall
+  frontCab: { x1: 0.90, x2: 3.30, d: 0.40, h: 0.50 }, // x recomputed in derived() (centred, clears access door + S1)
+  lin: 0.057,   // Univicoustic Economic lining on the EXISTING walls (west, front, east masonry segment), agreed 17 Nov: all 4 walls
+};
+const stairsX1 = M.topW - M.stairsW;
+
+/* ============ LIGHTING SCENES (keypad presets) ============ */
+const SCENES = {
+  movie:   { name:'🎬 Movie',   amb:0.06, sun:0,    cove:3.0, coveCol:0xffb46b, spots:0.0,  screen:'movie',   beam:0.055, pjOn:true  },
+  game:    { name:'🎮 Game',    amb:0.10, sun:0,    cove:2.2, coveCol:0xffc890, spots:0.25, screen:'game',    beam:0.045, pjOn:true  },
+  karaoke: { name:'🎤 Karaoke', amb:0.12, sun:0,    cove:2.6, coveCol:0xffa860, spots:0.35, screen:'karaoke', beam:0.05,  pjOn:true },
+  clean:   { name:'🧹 Clean-up',amb:0.55, sun:0.3,  cove:0.8, coveCol:0xffd9a8, spots:2.2,  screen:'off',     beam:0,     pjOn:false },
+  day:     { name:'☀️ Daylight',amb:0.85, sun:3.2,  cove:0,   coveCol:0xffd9a8, spots:0,    screen:'off',     beam:0,     pjOn:false },
+};
+
+const S = {
+  screen: 120, viewDist: 3.0, sofaW: 1.9, riserH: 0.45, divTh: 0.133, eastTh: 0.133, ceil: 'flat',  // Vicoustic Economic partitions (133 mm), 2026-11-12
+  scene: 'movie',
+  labels: true, dims: false, xray: false, showCeil: true, furn: true, ctx: true, stars: true,
+  treat: true, store: true, vic: false,
+};
+
+/* ============ RENDERER / COMPOSER ============ */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0d0e12);
+
+const camera = new THREE.PerspectiveCamera(52, innerWidth/innerHeight, 0.05, 200);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.appendChild(renderer.domElement);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.25;
+
+const size = new THREE.Vector2();
+renderer.getSize(size);
+const rt = new THREE.WebGLRenderTarget(size.x, size.y, { samples: 4 });
+const composer = new EffectComposer(renderer, rt);
+composer.setPixelRatio(Math.min(devicePixelRatio, 2));
+composer.setSize(innerWidth, innerHeight);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.55, 0.82);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.setSize(innerWidth, innerHeight);
+labelRenderer.domElement.style.cssText = 'position:absolute;top:0;left:0;pointer-events:none;';
+document.body.appendChild(labelRenderer.domElement);
+
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.enableDamping = true; orbit.dampingFactor = 0.08;
+orbit.maxPolarAngle = Math.PI/2 - 0.01;
+
+const plc = new PointerLockControls(camera, document.body);
+let walk = false;
+let savedCam = null;
+
+const root = new THREE.Group();
+scene.add(root);
+let ceilGroup = new THREE.Group();
+
+/* ============ PROCEDURAL TEXTURES ============ */
+function canvasTex(sz, painter, rx = 1, ry = 1) {
+  const c = document.createElement('canvas'); c.width = c.height = sz;
+  painter(c.getContext('2d'), sz);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.repeat.set(rx, ry);
+  t.anisotropy = 8;
+  return t;
+}
+function paintWood(g, s, hue, sat, li) {
+  g.fillStyle = `hsl(${hue},${sat}%,${li}%)`; g.fillRect(0, 0, s, s);
+  const rows = 6;
+  for (let r = 0; r < rows; r++) {
+    const y = r * s / rows, off = (r % 2) * s / 3;
+    g.fillStyle = `hsla(${hue + (Math.sin(r*7)*4)},${sat}%,${li + Math.sin(r*3.7)*4}%,0.55)`;
+    g.fillRect(0, y, s, s / rows);
+    g.strokeStyle = 'rgba(30,20,10,0.5)'; g.lineWidth = 2;
+    g.strokeRect(-4, y, s + 8, s / rows);
+    g.beginPath(); g.moveTo(off, y); g.lineTo(off, y + s / rows); g.stroke();
+    for (let i = 0; i < 26; i++) {
+      g.strokeStyle = `hsla(${hue},${sat + 8}%,${li - 12}%,0.13)`; g.lineWidth = 1;
+      const gy = y + ((i * 37) % (s / rows));
+      g.beginPath(); g.moveTo(0, gy);
+      g.bezierCurveTo(s*0.3, gy + 3, s*0.6, gy - 3, s, gy + 1); g.stroke();
+    }
+  }
+}
+function paintPlaster(g, s, base) {
+  g.fillStyle = base; g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 2400; i++) {
+    g.fillStyle = `rgba(${Math.random() > 0.5 ? '255,255,250' : '20,18,14'},${Math.random()*0.045})`;
+    g.fillRect((i*89) % s, (i*233) % s, 2, 2);
+  }
+}
+function paintFabric(g, s, base) {
+  g.fillStyle = base; g.fillRect(0, 0, s, s);
+  g.strokeStyle = 'rgba(255,255,255,0.035)'; g.lineWidth = 1;
+  for (let i = 0; i < s; i += 4) {
+    g.beginPath(); g.moveTo(i, 0); g.lineTo(i, s); g.stroke();
+    g.beginPath(); g.moveTo(0, i); g.lineTo(s, i); g.stroke();
+  }
+  for (let i = 0; i < 900; i++) {
+    g.fillStyle = `rgba(0,0,0,${Math.random()*0.06})`;
+    g.fillRect((i*97) % s, (i*191) % s, 2, 2);
+  }
+}
+function paintCarpet(g, s) {
+  paintFabric(g, s, '#3c3833');
+  for (let i = 0; i < 1600; i++) {
+    g.fillStyle = `rgba(255,250,240,${Math.random()*0.03})`;
+    g.fillRect((i*61) % s, (i*127) % s, 1, 1);
+  }
+}
+function paintRug(g, s) {
+  paintFabric(g, s, '#cfc3ab');
+  g.strokeStyle = 'rgba(90,75,55,0.55)'; g.lineWidth = 10;
+  g.strokeRect(s*0.06, s*0.06, s*0.88, s*0.88);
+  g.lineWidth = 3; g.strokeRect(s*0.11, s*0.11, s*0.78, s*0.78);
+}
+function paintStrip(g, s) {          // VicStrip: oak-look slats with dark felt grooves
+  paintWood(g, s, 36, 30, 62);
+  g.fillStyle = '#1e1b18';
+  for (let i = 1; i < 15; i++) g.fillRect(i * s / 15 - 3, 0, 6, s);
+}
+function paintScreen(g, s, kind) {
+  if (kind === 'movie') {
+    const sky = g.createLinearGradient(0, 0, 0, s*0.62);
+    sky.addColorStop(0, '#16283f'); sky.addColorStop(0.55, '#b45f3a'); sky.addColorStop(1, '#f0a05a');
+    g.fillStyle = sky; g.fillRect(0, 0, s, s*0.62);
+    g.fillStyle = '#ffd9a0';
+    g.beginPath(); g.arc(s*0.62, s*0.56, s*0.07, 0, 7); g.fill();
+    const sea = g.createLinearGradient(0, s*0.62, 0, s);
+    sea.addColorStop(0, '#a05030'); sea.addColorStop(1, '#1a1a2a');
+    g.fillStyle = sea; g.fillRect(0, s*0.62, s, s*0.38);
+    g.fillStyle = 'rgba(255,210,150,0.5)'; g.fillRect(s*0.58, s*0.62, s*0.08, s*0.3);
+  } else if (kind === 'game') {
+    g.fillStyle = '#0a0d1e'; g.fillRect(0, 0, s, s);
+    g.strokeStyle = '#3f6dff'; g.lineWidth = 2;
+    for (let i = 0; i <= 12; i++) {
+      const x = s/2 + (i-6) * s/9;
+      g.beginPath(); g.moveTo(s/2 + (i-6)*s/40, s*0.55); g.lineTo(x, s); g.stroke();
+    }
+    for (let i = 0; i < 6; i++) {
+      g.beginPath(); g.moveTo(0, s*0.55 + i*i*s/70); g.lineTo(s, s*0.55 + i*i*s/70); g.stroke();
+    }
+    g.fillStyle = '#ff2d78'; g.fillRect(s*0.42, s*0.30, s*0.16, s*0.16);
+    g.fillStyle = '#0a0d1e'; g.fillRect(s*0.46, s*0.34, s*0.08, s*0.08);
+  } else if (kind === 'karaoke') {
+    const gr = g.createLinearGradient(0, 0, s, s);
+    gr.addColorStop(0, '#3d1040'); gr.addColorStop(1, '#a11a5e');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    g.fillStyle = 'rgba(255,255,255,0.9)';
+    g.font = `bold ${s/14}px sans-serif`; g.textAlign = 'center';
+    g.fillText('♪  ♫  ♪', s/2, s*0.30);
+    g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(s*0.18, s*0.52, s*0.64, s/22);
+    g.fillStyle = 'rgba(255,214,102,0.95)'; g.fillRect(s*0.18, s*0.52, s*0.37, s/22);
+    g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillRect(s*0.24, s*0.62, s*0.52, s/26);
+  } else {
+    g.fillStyle = '#101216'; g.fillRect(0, 0, s, s);
+  }
+}
+const TEX = {
+  oakDark:  canvasTex(512, (g,s) => paintWood(g, s, 28, 32, 30), 2, 3),
+  oakLight: canvasTex(512, (g,s) => paintWood(g, s, 36, 30, 62), 3, 3),
+  oakMid:   canvasTex(512, (g,s) => paintWood(g, s, 32, 34, 48), 2, 1),
+  plasterL: canvasTex(256, (g,s) => paintPlaster(g, s, '#e4dac6')),
+  plasterD: canvasTex(256, (g,s) => paintPlaster(g, s, '#8d887c')),
+  fabricD:  canvasTex(256, (g,s) => paintFabric(g, s, '#2e2b28'), 2, 2),
+  carpet:   canvasTex(256, paintCarpet, 3, 2),
+  rug:      canvasTex(512, paintRug),
+  vicstrip: canvasTex(512, paintStrip),
+  wavewood: canvasTex(512, (g, s) => {      // Wavewood Ultra Lite: oak face with vertical slots in a wave pattern
+    paintWood(g, s, 36, 30, 64);
+    g.fillStyle = '#1b1916';
+    const n = 22;
+    for (let i = 0; i < n; i++) {
+      const h = s * (0.25 + 0.6 * Math.abs(Math.sin(i * 0.55) * Math.cos(i * 0.21)));
+      g.fillRect((i + 0.5) * s / n - 3, (s - h) / 2, 6, h);
+    }
+  }),
+  scr: {
+    movie:   canvasTex(1024, (g,s) => paintScreen(g, s, 'movie')),
+    game:    canvasTex(1024, (g,s) => paintScreen(g, s, 'game')),
+    karaoke: canvasTex(1024, (g,s) => paintScreen(g, s, 'karaoke')),
+    off:     canvasTex(64,   (g,s) => paintScreen(g, s, 'off')),
+  },
+};
+
+/* ============ HELPERS ============ */
+function std(opts) { return new THREE.MeshStandardMaterial(opts); }
+function box(x1, x2, y1, y2, z1, z2, material, shadows = true) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(x2-x1, y2-y1, z2-z1), material);
+  m.position.set((x1+x2)/2, (y1+y2)/2, (z1+z2)/2);
+  m.castShadow = shadows; m.receiveShadow = true;
+  root.add(m);
+  return m;
+}
+function rbox(w, h, d, x, y, z, material, r = 0.03) {
+  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, r), material);
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  root.add(m);
+  return m;
+}
+function label(text, x, y, z, cls = '') {
+  if (!S.labels && cls !== 'dim') return;
+  if (cls === 'dim' && !S.dims) return;
+  const div = document.createElement('div');
+  div.className = 'lbl ' + cls;
+  div.textContent = text;
+  const o = new CSS2DObject(div);
+  o.position.set(x, y, z);
+  root.add(o);
+}
+function line(pts, color, dashed = false) {
+  const g = new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(...p)));
+  const mt = dashed ? new THREE.LineDashedMaterial({ color, dashSize: 0.12, gapSize: 0.08 })
+                    : new THREE.LineBasicMaterial({ color });
+  const l = new THREE.Line(g, mt);
+  if (dashed) l.computeLineDistances();
+  root.add(l);
+}
+function dim(p1, p2, text) {
+  if (!S.dims) return;
+  line([p1, p2], 0xffd166);
+  label(text, (p1[0]+p2[0])/2, (p1[1]+p2[1])/2, (p1[2]+p2[2])/2, 'dim');
+}
+const fmt = v => v.toFixed(2);
+
+function disposeRoot() {
+  root.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) (Array.isArray(o.material) ? o.material : [o.material])
+      .forEach(m => m.dispose());
+  });
+  root.clear();
+}
+
+/* ============ DERIVED ============ */
+function derived() {
+  M.divLine = M.pillar.z2 + S.divTh;      // cinema face: wall sits south of the pillar, office face flush at 5.33
+  M.cinW = M.masonry.x2 - S.eastTh;       // east wall corridor face flush with the masonry wall; thickness eats cinema side
+  M.wx = M.lin;                           // west wall finished face (lined)
+  M.fz = 12 - M.lin;                      // front wall finished face (lined)
+  M.ex2 = M.masonry.x1 - M.lin;           // east masonry segment finished face (lined) — the step
+  M.screenCx = (M.wx + M.cinW) / 2;       // screen kept on the room axis of the main (rear) zone, as in our mockup
+  const c = M.screenCx;
+  M.spk.FL.x = c - 1.23; M.spk.C.x = c; M.spk.FR.x = c + 1.23;
+  M.spk.SR.x = M.cinW - 0.105;
+  M.spk.TFL.x = M.spk.TRL.x = c - 0.85;
+  M.spk.TFR.x = M.spk.TRR.x = c + 0.85;
+  M.s1.x = M.ex2 - 0.02 - 0.19;           // against the lined east masonry, inside the cavity
+  M.pj.x = c;
+  M.spk.SBL.x = c - 1.10; M.spk.SBR.x = c + 1.10;
+  M.row2.cx = c;                          // row 2 centred on the room axis
+  M.riser.cutX = M.cinW - 0.70;           // riser extended toward the door; 0.70 m entry landing remains
+  M.frontCab.x1 = c - 1.28; M.frontCab.x2 = c + 1.28;
+  const W = S.screen * 0.0254 * 16 / Math.sqrt(337), H = W * 9/16;
+  const ceilH = { flat: 2.36, stepped: 2.42, bare: 2.50 }[S.ceil];
+  const lpZ = M.screenPlane - S.viewDist;
+  const r2Ear = M.lpEar + S.riserH;
+  const r2View = M.screenPlane - M.row2.earZ;
+  // sightline from row-2 eye over row-1 head (~1.28) to the screen bottom edge
+  const yAtRow1 = r2Ear + (M.screenBottom - r2Ear) * (lpZ - M.row2.earZ) / (M.screenPlane - M.row2.earZ);
+  return { W, H, top: M.screenBottom + H, ceilH, lpZ,
+    throw_: M.screenPlane - M.pj.z, thrMin: 1.35*W, thrMax: 2.15*W,
+    fov: 2*Math.atan(W/2/S.viewDist)*180/Math.PI,
+    fov2: 2*Math.atan(W/2/r2View)*180/Math.PI,
+    r2Ear, r2View, sight: yAtRow1 - 1.28,
+    headroom: ceilH - S.riserH,
+    aisle: lpZ - 0.55 - M.riser.z2,
+    sideClear: (M.cinW - M.wx - S.sofaW)/2,
+    offC: M.screenCx - (M.wx + M.ex2) / 2 };
+}
+
+/* ============ BUILD ============ */
+function build() {
+  disposeRoot();
+  ceilGroup = new THREE.Group();
+  root.add(ceilGroup);
+  const d = derived();
+  const SC = SCENES[S.scene];
+  const wallOp = S.xray ? 0.25 : 1;
+  const EX  = std({ map: TEX.plasterD, transparent: S.xray, opacity: wallOp, roughness: 0.95 });
+  const NEW = std({ color: 0xcaa46a, transparent: S.xray, opacity: wallOp, roughness: 0.9 });
+  const CREME = std({ map: TEX.plasterL, transparent: S.xray, opacity: wallOp, roughness: 0.92 });
+  const DARKF = std({ map: TEX.fabricD, transparent: S.xray, opacity: wallOp, roughness: 1.0 });
+  const CTX = std({ color: 0x6f6a60, transparent: true, opacity: S.xray ? 0.15 : 0.55, roughness: 0.95 });
+  const WOODWARM = std({ color: 0xb08d57, roughness: 0.7 });
+
+  /* ---- lights ---- */
+  root.add(new THREE.AmbientLight(0xfff2e0, SC.amb));
+  root.add(new THREE.HemisphereLight(0xbfd4e8, 0x3a2f24, SC.amb * 0.8));
+  if (SC.sun > 0) {
+    const sun = new THREE.DirectionalLight(0xfff3dd, SC.sun);
+    sun.position.set(4.5, 8.5, -7);
+    sun.target.position.set(2.5, 0, 4);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -9; sun.shadow.camera.right = 9;
+    sun.shadow.camera.top = 9; sun.shadow.camera.bottom = -9;
+    sun.shadow.bias = -0.0004;
+    root.add(sun, sun.target);
+  }
+  if (SC.cove > 0) {
+    const cove = new THREE.PointLight(SC.coveCol, SC.cove, 7, 1.6);
+    cove.position.set(M.screenCx, d.ceilH - 0.25, M.divLine + 0.55);
+    cove.castShadow = true; cove.shadow.mapSize.set(1024, 1024); cove.shadow.bias = -0.001;
+    root.add(cove);
+  }
+  if (SC.spots > 0) {
+    for (const px of [0.9, 3.35]) {
+      const p = new THREE.PointLight(0xffe0b8, SC.spots, 5.5, 1.8);
+      p.position.set(px, d.ceilH - 0.1, 8.6);
+      root.add(p);
+    }
+    const off = new THREE.PointLight(0xfff0d8, SC.spots * 0.9, 8, 1.6);
+    off.position.set(3.0, 2.3, 2.8);
+    root.add(off);
+    const cor = new THREE.PointLight(0xffe8c8, SC.spots * 0.5, 4, 1.8);
+    cor.position.set(4.9, 2.3, 8.5);
+    root.add(cor);
+  }
+  if (SC.disco) {
+    const k1 = new THREE.PointLight(0x8844ff, 1.6, 6, 1.6); k1.position.set(0.8, 2.0, 10.5); root.add(k1);
+    const k2 = new THREE.PointLight(0x00ccff, 1.4, 6, 1.6); k2.position.set(3.5, 2.0, 10.5); root.add(k2);
+  }
+
+  /* ---- ground + floors ---- */
+  box(-2, M.topW + 2.5, -0.12, -0.02, -2, M.depth + M.laundry.d + 2,
+      std({ color: 0x17181f, roughness: 1 }), false);
+  box(0, M.topW, 0, 0.02, 0, M.divLine - S.divTh, std({ map: TEX.oakLight, roughness: 0.6 }));
+  box(0, M.cinW, 0, 0.02, M.divLine, 12, std({ map: TEX.oakLight, roughness: 0.6 }));   // light-oak floating laminate/parquet, same as the office
+  box(M.cinW + S.eastTh, M.topW, 0, 0.02, M.divLine, M.hallWallZ, std({ color: 0x9a958a, roughness: 0.9 }));
+  label('OFFICE', 3.0, 0.4, 2.6, 'room');
+  label('CINEMA', 2.13, 0.4, 9.3, 'room');
+  label('light-oak floating floor (both rooms)', 2.2, 0.08, 10.45, 'note');
+
+  /* ---- exterior shell ---- */
+  const T = M.extTh;
+  box(-T, 0, 0, M.slab, -T, M.garage.z1, EX);
+  box(-T, 0, M.garage.h, M.slab, M.garage.z1, M.garage.z2, EX);
+  box(-T, 0, 0, M.slab, M.garage.z2, 12 + T, EX);
+  // garage opening infilled (new construction) with a 1.40 × 1.00 window, sill 1.07 to match
+  // the north-wall window heights, leaning toward the north corner where the other openings are
+  const gw = { z1: 1.05, z2: 2.45, y1: 1.07, y2: 2.07 };
+  box(-T, 0, 0, M.garage.h, M.garage.z1, gw.z1, NEW);
+  box(-T, 0, 0, M.garage.h, gw.z2, M.garage.z2, NEW);
+  box(-T, 0, 0, gw.y1, gw.z1, gw.z2, NEW);
+  box(-T, 0, gw.y2, M.garage.h, gw.z1, gw.z2, NEW);
+  const frM = std({ color: 0x3c3c3c, roughness: 0.5 });
+  box(-0.05, 0.01, gw.y1, gw.y1 + 0.04, gw.z1, gw.z2, frM);           // frame: sill / head / jambs
+  box(-0.05, 0.01, gw.y2 - 0.04, gw.y2, gw.z1, gw.z2, frM);
+  box(-0.05, 0.01, gw.y1, gw.y2, gw.z1, gw.z1 + 0.04, frM);
+  box(-0.05, 0.01, gw.y1, gw.y2, gw.z2 - 0.04, gw.z2, frM);
+  box(-0.03, -0.02, gw.y1 + 0.04, gw.y2 - 0.04, gw.z1 + 0.04, gw.z2 - 0.04,
+      std({ color: 0x9fd0e8, transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0.1 }), false);
+  label('new window 1.40 × 1.00', -0.12, gw.y2 + 0.15, (gw.z1 + gw.z2)/2, 'note');
+
+  const N = M.north;
+  let nx = 0;
+  box(nx, nx + N.w1, 0, M.slab, -T, 0, EX); nx += N.w1;
+  box(nx, nx + N.slider, N.sliderTop, M.slab, -T, 0, EX);
+  // two sliding panels on offset rails, overlapping one stile at the centre
+  const sfM = std({ color: 0x3c3c3c, roughness: 0.5 });
+  const sgM = std({ color: 0x9fd0e8, transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0.1 });
+  const sPanel = (x1, x2, zA, zB) => {
+    box(x1, x2, 0.02, 0.10, zA, zB, sfM);
+    box(x1, x2, N.sliderTop - 0.08, N.sliderTop, zA, zB, sfM);
+    box(x1, x1 + 0.05, 0.02, N.sliderTop, zA, zB, sfM);
+    box(x2 - 0.05, x2, 0.02, N.sliderTop, zA, zB, sfM);
+    box(x1 + 0.05, x2 - 0.05, 0.10, N.sliderTop - 0.08, zA + 0.008, zB - 0.008, sgM, false);
+  };
+  sPanel(nx, nx + N.slider/2 + 0.03, -0.105, -0.075);
+  sPanel(nx + N.slider/2 - 0.03, nx + N.slider, -0.065, -0.035);
+  nx += N.slider;
+  box(nx, nx + N.w2, 0, M.slab, -T, 0, EX); nx += N.w2;
+  box(nx, nx + N.win, 0, N.sill, -T, 0, EX);
+  box(nx, nx + N.win, N.winTop, M.slab, -T, 0, EX);
+  // measured: sill top 1.069, glass 1.049 tall, 0.08 frame above and below → head 2.28
+  const wfM = std({ color: 0x3c3c3c, roughness: 0.5 });
+  box(nx + 0.005, nx + N.win - 0.005, N.sill, N.sill + 0.08, -0.10, -0.04, wfM);
+  box(nx + 0.005, nx + N.win - 0.005, N.winTop - 0.08, N.winTop, -0.10, -0.04, wfM);
+  box(nx + 0.005, nx + 0.05, N.sill, N.winTop, -0.10, -0.04, wfM);
+  box(nx + N.win - 0.05, nx + N.win - 0.005, N.sill, N.winTop, -0.10, -0.04, wfM);
+  box(nx + 0.05, nx + N.win - 0.05, N.sill + 0.08, N.winTop - 0.08, -0.09, -0.05,
+      std({ color: 0x9fd0e8, transparent: true, opacity: 0.28, roughness: 0.05 }), false);
+  nx += N.win;
+  box(nx, M.topW + T, 0, M.slab, -T, 0, EX);
+
+  box(M.topW, M.topW + T, 0, M.slab, -T, 12 + T, EX);
+  box(M.topW - M.pillar.prot, M.topW, 0, M.slab, M.pillar.z1, M.pillar.z2, EX);
+  box(-T, M.masonry.x2, 0, M.slab, 12, 12 + T, EX);
+
+  /* ---- masonry wall + stub + hallway door wall (stairs passage OPEN) ---- */
+  box(M.masonry.x1, M.masonry.x2, 0, M.slab, M.hallWallZ, 12, EX);
+  box(M.masonry.x2, M.masonry.x2 + M.masonry.stub, 0, M.slab, M.hallWallZ, M.hallWallZ + M.hallWallTh, EX);
+  const hd1 = M.hallDoor.x1, hd2 = hd1 + M.hallDoor.w;
+  box(M.masonry.x2 + M.masonry.stub, hd1, 0, M.slab, M.hallWallZ, M.hallWallZ + M.hallWallTh, EX);
+  box(hd2, stairsX1, 0, M.slab, M.hallWallZ, M.hallWallZ + M.hallWallTh, EX);
+  box(hd1, hd2, 1.95, M.slab, M.hallWallZ, M.hallWallZ + M.hallWallTh, EX);   // measured: ~0.90 x 1.90 clear passage, ~1.95 with frame
+  const hAng = 0.6;
+  const hPanel = new THREE.Mesh(new THREE.BoxGeometry(M.hallDoor.w, 1.90, 0.04), WOODWARM);
+  hPanel.position.set(hd2 - 0.445*Math.cos(hAng), 0.95, M.hallWallZ - 0.445*Math.sin(hAng));
+  hPanel.rotation.y = Math.PI - hAng;
+  hPanel.castShadow = true;
+  root.add(hPanel);
+
+  /* ---- duct soffit + AC vent ---- */
+  box(0, M.duct.len, M.duct.under, M.slab, M.duct.z1, M.duct.z2, std({ color: 0x7a8894, roughness: 0.85, transparent: S.xray, opacity: wallOp }));
+  label('AC duct soffit — under 2.36', M.duct.len/2, 2.44, 6.7, 'note');
+  // wall-mounted split AC indoor unit (at the pre-install point, high on the west wall)
+  const L = M.lin;   // the west wall is lined too now: the AC sits on the lining (fixing to confirm with Univicoustic)
+  rbox(0.22, 0.30, 0.90, L + 0.11, 2.10, 7.60, std({ color: 0xf0ede6, roughness: 0.55 }), 0.05);
+  box(L + 0.16, L + 0.215, 1.955, 1.985, 7.22, 7.98,
+      std({ color: 0x8a867c, roughness: 0.7 }), false);                // outlet louver, bottom front
+  box(L + 0.212, L + 0.218, 2.16, 2.175, 7.90, 7.94,
+      std({ color: 0x000000, emissive: 0x33ff77, emissiveIntensity: SC.pjOn ? 1.5 : 0.4 }), false); // status LED
+  label('AC unit (on the lined west wall: fixing to confirm)', L + 0.26, 2.12, 7.6, 'note');
+
+  /* ---- NEW dividing wall + office door + east wall + cinema door ---- */
+  const dv1 = M.divLine - S.divTh, e2 = M.cinW + S.eastTh;
+  box(0, e2, 0, M.slab, dv1, M.divLine, NEW);
+  const od = M.officeDoor;
+  box(e2, od.x1, 0, M.slab, dv1, M.divLine, NEW);
+  box(od.x1, od.x2, 2.05, M.slab, dv1, M.divLine, NEW);
+  // east segment carries the storage-room door (office → under-stairs space)
+  const sd1 = 5.90, sd2 = 6.55;
+  box(od.x2, sd1, 0, M.slab, dv1, M.divLine, NEW);
+  box(sd1, sd2, 2.00, M.slab, dv1, M.divLine, NEW);
+  box(sd2, M.topW, 0, M.slab, dv1, M.divLine, NEW);
+  box(sd1 + 0.02, sd2 - 0.02, 0, 1.98, (dv1 + M.divLine)/2 - 0.022, (dv1 + M.divLine)/2 + 0.022, WOODWARM);
+  // office door leaf, hinged west jamb, drawn ajar into the office
+  const oAng = 0.6, oLen = od.x2 - od.x1;
+  const oLeaf = new THREE.Mesh(new THREE.BoxGeometry(oLen, 2.0, 0.04), WOODWARM);
+  oLeaf.position.set(od.x1 + Math.cos(oAng) * oLen/2, 1.0, dv1 - Math.sin(oAng) * oLen/2);
+  oLeaf.rotation.y = oAng;
+  oLeaf.castShadow = true;
+  root.add(oLeaf);
+  label('office door', (od.x1 + od.x2)/2, 1.05, M.divLine - S.divTh/2, 'note');
+  label('storage door', (sd1 + sd2)/2, 1.15, dv1 - 0.05, 'note');
+
+  box(M.cinW, e2, 0, M.slab, M.divLine, M.door.z1, NEW);
+  box(M.cinW, e2, M.door.h, M.slab, M.door.z1, M.door.z2, NEW);
+  box(M.cinW, e2, 0, M.slab, M.door.z2, M.hallWallZ, NEW);
+  // gasketed acoustic door, OUTWARD swing: hinge north jamb (6.20); opens ~140° until the dividing-wall corner
+  const dLen = M.door.z2 - M.door.z1;
+  const dAng = 1.2;                                                    // drawn ~70° open into the corridor
+  const dDir = new THREE.Vector3(Math.sin(dAng), 0, Math.cos(dAng));
+  const doorG = new THREE.Mesh(new THREE.BoxGeometry(0.045, M.door.h, dLen), WOODWARM);
+  doorG.position.set(e2 + dDir.x * dLen/2, M.door.h/2, M.door.z1 + dDir.z * dLen/2);
+  doorG.rotation.y = dAng;
+  doorG.castShadow = true;
+  root.add(doorG);
+  const arcPts = [];
+  for (let a = 0; a <= 1.001; a += 0.05) {
+    const th = a * 2.42;                                               // swing limit ≈ 140°
+    arcPts.push([e2 + dLen*Math.sin(th), 0.03, M.door.z1 + dLen*Math.cos(th)]);
+  }
+  line(arcPts, 0xcaa46a, true);
+  label('Premium Studio Door (Rw 46), opens outward; size to confirm', e2 + 0.5, 1.0, 6.4, 'note');
+  box(M.cinW - 0.03, M.cinW - 0.005, 1.12, 1.28, 7.08, 7.14,
+      std({ color: 0xf5f2ea, roughness: 0.4, emissive: 0x88ccaa, emissiveIntensity: SC.pjOn ? 0.7 : 0.05 }), false);
+  label('keypad', M.cinW - 0.14, 1.34, 7.11, 'note');
+
+  /* ---- RISER + ROW 2 (v4) ---- */
+  const rH = S.riserH, rz2 = M.riser.z2, cutX = M.riser.cutX;
+  const CARPET = std({ map: TEX.oakLight, roughness: 0.6 });   // same floating floor finish, no carpet
+  const stepLED = std({ color: 0x2a2622, emissive: SC.coveCol, emissiveIntensity: SC.cove > 0 ? 1.8 : 0.15 });
+  // full-width platform (solid-packed, carpeted); the section beside the door is a built-in
+  // half-height tread: door landing (floor) → tread (rH/2) → platform (rH)
+  box(0.04, cutX, 0, rH + 0.012, M.divLine + 0.03, rz2, CARPET);
+  box(cutX, M.cinW - 0.05, 0, rH/2 + 0.012, M.divLine + 0.03, M.door.z1, CARPET);
+  // step-light LED strips: front edge + notch face + tread edge (scene-controlled)
+  box(0.10, cutX - 0.06, rH - 0.035, rH - 0.015, rz2 - 0.012, rz2 - 0.002, stepLED, false);
+  box(cutX + 0.002, cutX + 0.012, rH - 0.035, rH - 0.015, M.door.z1 + 0.06, rz2 - 0.10, stepLED, false);
+  box(cutX + 0.06, M.cinW - 0.12, rH/2 - 0.033, rH/2 - 0.015, M.door.z1 - 0.012, M.door.z1 - 0.002, stepLED, false);
+  label(`riser ${fmt(rH)} — on the floating floor, clear of the walls, Vicycle fill`, 1.6, rH + 0.30, M.divLine + 0.55, 'note');
+
+  /* ---- false wall + AT screen + access door ---- */
+  box(0, M.cinW, 0, M.slab, M.screenPlane, M.screenPlane + 0.055,
+      std({ map: TEX.fabricD, transparent: true, opacity: S.xray ? 0.15 : 0.55, roughness: 1 }));
+  const sx1 = M.screenCx - d.W/2, sx2 = M.screenCx + d.W/2;
+  box(sx1 - 0.06, sx2 + 0.06, M.screenBottom - 0.06, d.top + 0.06, M.screenPlane - 0.04, M.screenPlane - 0.005,
+      std({ color: 0x0a0a0a, roughness: 0.9 }));
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(d.W, d.H),
+      new THREE.MeshBasicMaterial({ map: TEX.scr[SC.screen], toneMapped: SC.screen !== 'off' }));
+  scr.position.set(M.screenCx, (M.screenBottom + d.top)/2, M.screenPlane - 0.045);
+  scr.rotation.y = Math.PI;
+  root.add(scr);
+  if (SC.pjOn) {
+    const glow = new THREE.PointLight(0xbfd0e8, 0.55, 6, 1.8);
+    glow.position.set(M.screenCx, 1.6, M.screenPlane - 0.8);
+    root.add(glow);
+  }
+  label(`${S.screen}" AT screen`, M.screenCx, d.top + 0.2, M.screenPlane - 0.05, 'spk');
+  line([[M.wx+0.02,0.02,M.screenPlane-0.07],[M.wx+0.62,0.02,M.screenPlane-0.07],[M.wx+0.62,1.9,M.screenPlane-0.07],
+        [M.wx+0.02,1.9,M.screenPlane-0.07],[M.wx+0.02,0.02,M.screenPlane-0.07]], 0x999988, true);
+  label('access door', M.wx + 0.32, 1.6, M.screenPlane - 0.1, 'note');
+
+  /* ---- Univicoustic Economic linings on the existing walls (57 mm), off-white as in their renders ---- */
+  const LINM = std({ map: TEX.plasterL, transparent: S.xray, opacity: wallOp, roughness: 0.92 });
+  box(0, M.wx, 0, M.slab, M.divLine, M.fz, LINM);                        // west (exterior) wall
+  box(0, M.masonry.x1, 0, M.slab, M.fz, 12, LINM);                       // front (screen) wall, behind the false wall
+  box(M.ex2, M.masonry.x1, 0, M.slab, M.hallWallZ, M.fz, LINM);          // east masonry segment (the step)
+  label('57 mm lining (existing walls)', M.wx + 0.05, 2.25, 6.2, 'note');
+  label(`step ${((M.cinW - M.ex2) * 100).toFixed(0)} cm after lining`, M.ex2 + 0.05, 2.25, M.hallWallZ + 0.05, 'note');
+  // painted finish on the two new partitions
+  const lx1 = M.cinW - 0.020, lx2 = M.cinW - 0.005;
+  box(lx1, lx2, 0, M.slab - 0.01, M.divLine + 0.01, M.door.z1, CREME);
+  box(lx1, lx2, M.door.h, M.slab - 0.01, M.door.z1, M.door.z2, CREME);
+  box(lx1, lx2, 0, M.slab - 0.01, M.door.z2, M.hallWallZ, CREME);
+  box(M.wx, M.cinW - 0.005, 0, M.slab - 0.01, M.divLine + 0.005, M.divLine + 0.02, CREME);
+  // VicStrip 2400 Natural Oak × 5 on a client-built frame (Univicoustic: designed and built by the client,
+  // not piercing the isolation; it can carry the rear speakers). 8 black Flat Panel PET drawn behind it:
+  // the proposal lists them but doesn't show where — behind the VicStrip is our guess (areas match).
+  const slatM = std({ color: 0xc9a878, roughness: 0.65 });
+  const studM = std({ color: 0xa8844f, roughness: 0.8 });
+  const stripM = std({ map: TEX.vicstrip, roughness: 0.7 });
+  const fz1 = M.divLine + 0.062, fz2 = fz1 + 0.045, pz2 = fz2 + 0.022;
+  const f0 = M.screenCx - 1.4875, f1 = M.screenCx + 1.4875;
+  const vTop = d.ceilH - 0.01;
+  if (S.treat) {
+    box(f0, f1, rH, vTop, M.divLine + 0.02, M.divLine + 0.06, std({ color: 0x111111, roughness: 1 }));
+    box(f0 - 0.02, f1 + 0.02, rH, rH + 0.045, fz1, fz2, studM);
+    box(f0 - 0.02, f1 + 0.02, vTop - 0.045, vTop, fz1, fz2, studM);
+    for (let u = f0; u <= f1 + 1e-6; u += 0.595) box(u - 0.0225, u + 0.0225, rH + 0.045, vTop - 0.045, fz1, fz2, studM);
+    for (let p = 0; p < 5; p++) box(f0 + p*0.595 + 0.002, f0 + (p+1)*0.595 - 0.002, rH + 0.01, vTop, fz2, pz2, stripM);
+    label('VicStrip 2400 × 5 (Natural Oak) on your own frame', M.screenCx, vTop - 0.12, pz2 + 0.05, 'note');
+    label('8 Flat Panel PET behind it? (not shown in the proposal)', M.screenCx, rH + 0.25, pz2 + 0.05, 'note');
+  }
+  M.rearFrameFace = pz2;
+  box(lx1 - 0.015, lx1, 0, 0.08, M.door.z2, M.hallWallZ, slatM);
+
+  /* ---- JAPANDI SIDEBOARDS (v4 cabinets, both side walls, z 8.6–10.4) ---- */
+  const cabM = std({ map: TEX.oakMid, roughness: 0.6 });
+  const cabDark = std({ color: 0x2e2a25, roughness: 0.75 });
+  const mkCab = (x1, x2, doorSide) => {
+    const c = M.cab;
+    rbox(Math.abs(x2 - x1), c.h - 0.10, c.z2 - c.z1, (x1 + x2)/2, 0.10 + (c.h - 0.10)/2, (c.z1 + c.z2)/2, cabM, 0.015);
+    // slatted front faces (Japandi) + plinth shadow gap
+    const fx = doorSide === 'w' ? Math.max(x1, x2) : Math.min(x1, x2);
+    for (let zz = c.z1 + 0.06; zz < c.z2 - 0.06; zz += 0.075)
+      box(fx - 0.012, fx + 0.012, 0.13, c.h - 0.04, zz, zz + 0.038, cabDark, false);
+    box(Math.min(x1,x2), Math.max(x1,x2), 0, 0.06, c.z1 + 0.03, c.z2 - 0.03, cabDark);
+  };
+  if (S.store) {
+    mkCab(M.wx + 0.01, M.wx + 0.01 + M.cab.d, 'w');                   // west sideboard (not drawn by Univicoustic)
+    label('our sideboard: covers the bottom row of panels', M.wx + 0.3, M.cab.h + 0.18, 9.5, 'note');
+  }
+
+  /* ---- FRONT CONSOLE below the screen (clear of access door x<0.67, screen bottom 0.75, S1 at 3.90) ---- */
+  const FC = M.frontCab;
+  rbox(FC.x2 - FC.x1, FC.h - 0.08, FC.d, (FC.x1 + FC.x2)/2, 0.08 + (FC.h - 0.08)/2, M.screenPlane - FC.d/2 - 0.01, cabM, 0.015);
+  for (let xx = FC.x1 + 0.06; xx < FC.x2 - 0.06; xx += 0.075)          // slatted front, vertical
+    box(xx, xx + 0.038, 0.11, FC.h - 0.03, M.screenPlane - FC.d - 0.022, M.screenPlane - FC.d + 0.002, cabDark, false);
+  box(FC.x1 + 0.03, FC.x2 - 0.03, 0, 0.05, M.screenPlane - FC.d + 0.02, M.screenPlane - 0.03, cabDark); // plinth
+  label('front console (storage)', (FC.x1 + FC.x2)/2, FC.h + 0.16, M.screenPlane - FC.d, 'note');
+
+  /* ---- ceiling (variant) + cove strip ---- */
+  const CD = std({ map: TEX.fabricD, roughness: 1 });
+  const CL = std({ map: TEX.plasterL, roughness: 0.92 });
+  const cb = (x1,x2,y1,y2,z1,z2,mt) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(x2-x1, y2-y1, z2-z1), mt);
+    m.position.set((x1+x2)/2, (y1+y2)/2, (z1+z2)/2);
+    m.receiveShadow = true;
+    ceilGroup.add(m);
+  };
+  const CS = std({ color: 0x0f0e10, roughness: 1 });
+  const CLx = S.stars ? CS : CL;
+  if (S.showCeil) {
+    if (S.ceil === 'flat') {
+      cb(0, M.cinW, 2.36, 2.39, M.divLine, 10.0, CLx);
+      cb(0, M.cinW, 2.36, 2.39, 10.0, 12, CD);
+    } else if (S.ceil === 'stepped') {
+      cb(0, M.cinW, 2.42, 2.45, M.duct.z2, 10.0, CLx);
+      cb(0, M.cinW, 2.42, 2.45, 10.0, 12, CD);
+      cb(0, M.cinW, 2.36, 2.39, M.divLine, M.duct.z2, CLx);
+      cb(0, M.cinW, 2.36, 2.42, M.duct.z2 - 0.02, M.duct.z2, CLx);
+    }
+  }
+  if (S.showCeil && S.stars && S.ceil !== 'bare') {      // fibre-optic stars: lit for Game/Karaoke, off otherwise
+    const lit = S.scene === 'game' || S.scene === 'karaoke';
+    const pos = [];
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    while (pos.length < 140 * 3) {
+      const x = 0.08 + rnd() * (M.cinW - 0.16), z = M.divLine + 0.1 + rnd() * (M.screenPlane - M.divLine - 0.2);
+      if (x < M.duct.len + 0.05 && z > M.duct.z1 - 0.05 && z < M.duct.z2 + 0.05) continue;
+      pos.push(x, d.ceilH - 0.005, z);
+    }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    ceilGroup.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: lit ? 0xffe2b0 : 0x3a3530, size: 0.035, sizeAttenuation: true })));
+  }
+  box(0.3, 3.9, d.ceilH - 0.10, d.ceilH - 0.055, M.divLine + 0.04, M.divLine + 0.09,
+      std({ color: 0x332e28, emissive: SC.coveCol, emissiveIntensity: SC.cove > 0 ? 2.2 : 0 }), false);
+
+  /* ---- speakers ---- */
+  const grille = std({ color: 0x1c1c1e, roughness: 0.95 });
+  const cab2 = std({ color: 0x26241f, roughness: 0.7 });
+  const stand = std({ color: 0x2e2e30, roughness: 0.5, metalness: 0.6 });
+  const spkLCR = (n, p) => {
+    rbox(0.20, 0.35, 0.306, p.x, p.y - 0.10, p.z, cab2, 0.015);     // Dali Sonik 3: 0.200 W x 0.350 H x 0.306 D
+    box(p.x - 0.09, p.x + 0.09, p.y - 0.265, p.y + 0.065, p.z - 0.156, p.z - 0.150, grille);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, p.y - 0.275, 12), stand);
+    pole.position.set(p.x, (p.y - 0.275)/2, p.z); pole.castShadow = true; root.add(pole);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.02, 20), stand);
+    base.position.set(p.x, 0.01, p.z); root.add(base);
+    label(n, p.x, p.y + 0.32, p.z, 'spk');
+  };
+  // labels from the seat facing the screen: x = 0 (west) is the viewer's RIGHT
+  const VIEW = { FL:'FR', FR:'FL', SL:'SR', SR:'SL', SBL:'SBR', SBR:'SBL', TFL:'TFR', TFR:'TFL', TRL:'TRR', TRR:'TRL' };
+  for (const n of ['FL','C','FR']) spkLCR(VIEW[n] || n, M.spk[n]);
+  const onWallM = std({ map: TEX.oakLight, roughness: 0.6 });
+  const onWall = (n, x, y, z, rotY) => {        // Dali Sonik On-Wall, natural oak: 0.245 W × 0.385 H × 0.123 D
+    const m = new THREE.Mesh(new RoundedBoxGeometry(0.245, 0.385, 0.123, 3, 0.015), onWallM);
+    m.position.set(x, y, z); m.rotation.y = rotY; m.castShadow = true; root.add(m);
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.36), grille);
+    g.position.set(x + Math.sin(rotY) * 0.063, y, z + Math.cos(rotY) * 0.063); g.rotation.y = rotY; root.add(g);
+    label(n, x, y + 0.30, z, 'spk');
+  };
+  const sz = M.spk.SL.z;
+  // side surrounds: every wall is lined now (17 Nov), so both hang on slim free-standing posts,
+  // set in front of Univicoustic's wall panels (75 mm) — their renders show plain floor stands here
+  const gap = S.treat ? 0.10 : 0.05;
+  const postX2 = M.cinW - gap, postX1 = postX2 - 0.04;
+  box(postX1, postX2, 0, d.ceilH, sz - 0.03, sz + 0.03, CREME);
+  box(postX2 - 0.26, postX2, 0.02, 0.035, sz - 0.15, sz + 0.15, stand);
+  onWall('SL', postX1 - 0.0615, 1.20, sz, -Math.PI/2);
+  const wpX1 = M.wx + gap, wpX2 = wpX1 + 0.04;
+  box(wpX1, wpX2, 0, d.ceilH, sz - 0.03, sz + 0.03, CREME);
+  box(wpX1, wpX1 + 0.26, 0.02, 0.035, sz - 0.15, sz + 0.15, stand);
+  onWall('SR', wpX2 + 0.0615, 1.20, sz, Math.PI/2);
+  label('slim posts in front of the panels', postX1 - 0.1, 1.85, sz, 'note');
+  // rear pair: on the VicStrip frame, centre 1.50 m above the floor
+  onWall('SBR', M.spk.SBL.x, 1.50, M.rearFrameFace + 0.0615, 0);
+  onWall('SBL', M.spk.SBR.x, 1.50, M.rearFrameFace + 0.0615, 0);
+  for (const n of ['TFL','TFR','TRL','TRR']) {
+    const p = M.spk[n];
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.121, 0.129, 0.03, 32),   // Phantom E-60: 258 mm grille
+        std({ color: 0xe8e2d4, roughness: 0.8 }));
+    c.position.set(p.x, d.ceilH - 0.015, p.z);
+    root.add(c);
+    label(VIEW[n] || n, p.x, d.ceilH + 0.14, p.z, 'spk');
+  }
+  // S1 — front-right in the false-wall cavity; S2 — matched sub on the riser, rear-left (isolation feet)
+  const subM = std({ color: 0x1a1a1c, roughness: 0.75 });
+  const drvM = std({ color: 0x0c0c0e, roughness: 0.4 });
+  const mkSub = (n, x, y0, z, faceDir) => {
+    rbox(0.38, 0.467, 0.509, x, y0 + 0.2335, z, subM, 0.02);
+    const drv = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.02, 24), drvM);
+    drv.rotation.x = Math.PI/2;
+    drv.position.set(x, y0 + 0.25, z + 0.257 * faceDir);
+    root.add(drv);
+    label(n, x, y0 + 0.58, z, 'spk');
+  };
+  mkSub('S1', M.s1.x, 0, M.s1.z, -1);
+  mkSub('S2', M.wx + 0.24, rH, M.divLine + 0.40, 1);   // rear corner on the riser, clear of the lining and panels
+
+  /* ---- projector + beam ---- */
+  rbox(0.46, 0.18, 0.48, M.pj.x, M.pj.lens, M.pj.z, std({ color: 0x141416, roughness: 0.55 }), 0.03);
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.05, 20),
+      std({ color: 0x0a0a10, roughness: 0.2, metalness: 0.3, emissive: SC.pjOn ? 0x8899bb : 0x000000, emissiveIntensity: 1.4 }));
+  lens.rotation.x = Math.PI/2;
+  lens.position.set(M.pj.x, M.pj.lens, M.pj.z + 0.25);
+  root.add(lens);
+  box(M.pj.x - 0.02, M.pj.x + 0.02, M.pj.lens + 0.09, d.ceilH, M.pj.z - 0.02, M.pj.z + 0.02,
+      std({ color: 0x3a3a3c, roughness: 0.5, metalness: 0.5 }));
+  label('NZ500', M.pj.x, M.pj.lens - 0.24, M.pj.z, 'spk');
+  if (SC.beam > 0) {
+    const L = [M.pj.x, M.pj.lens, M.pj.z + 0.26];
+    const cs = [[sx1, M.screenBottom], [sx2, M.screenBottom], [sx2, d.top], [sx1, d.top]];
+    const verts = [];
+    for (let i = 0; i < 4; i++) {
+      const a = cs[i], b = cs[(i+1) % 4];
+      verts.push(...L, a[0], a[1], M.screenPlane - 0.05, b[0], b[1], M.screenPlane - 0.05);
+    }
+    const bg = new THREE.BufferGeometry();
+    bg.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    const beam = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({
+      color: 0xcfe0ff, transparent: true, opacity: SC.beam,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    root.add(beam);
+  }
+
+  /* ---- rack (west wall, floor level, under SL beside the sideboard) ---- */
+  const RK = M.rack, rkX1 = M.wx + 0.05, rkX2 = rkX1 + RK.d;   // 5 cm gap to the lining for air and cables
+  if (S.store) {
+  rbox(RK.d, RK.h, RK.z2 - RK.z1, (rkX1 + rkX2)/2, RK.h/2, (RK.z1 + RK.z2)/2,
+      std({ color: 0x232326, roughness: 0.6 }), 0.02);
+  for (let i = 0; i < 4; i++)
+    box(rkX2 - 0.002, rkX2 + 0.007, 0.15 + i*0.20, 0.17 + i*0.20, RK.z1 + 0.10, RK.z1 + 0.14,
+        std({ color: 0x000000, emissive: i % 2 ? 0x22ff88 : 0x2288ff, emissiveIntensity: 2.5 }), false);
+  label('rack (55 cm deep)', (rkX1 + rkX2)/2, RK.h + 0.16, (RK.z1 + RK.z2)/2 - 0.12, 'spk');
+  // Nintendo Switch 2 in its dock, on top at the front, clear of the speaker above
+  const swX = rkX2 - 0.17, swZ = (RK.z1 + RK.z2)/2 + 0.12;
+  box(swX - 0.026, swX + 0.026, RK.h, RK.h + 0.115, swZ - 0.10, swZ + 0.10, std({ color: 0x1b1b1d, roughness: 0.6 }));
+  box(swX - 0.007, swX + 0.007, RK.h + 0.012, RK.h + 0.128, swZ - 0.136, swZ + 0.136, std({ color: 0x2a2a2e, roughness: 0.4 }));
+  label('Switch 2', swX, RK.h + 0.26, swZ, 'note');
+  }
+
+  /* ---- UNIVICOUSTIC TREATMENT (proposal V1, 27 Nov 2026) — positions estimated from their renders ---- */
+  if (S.treat) {
+    const CRM = std({ color: 0xc8c5bf, roughness: 0.95 });                 // Cinema Round Premium, Light Grey (fabric)
+    const WWM = std({ map: TEX.wavewood, roughness: 0.7 });                // Wavewood Ultra Lite MKII, Natural Oak
+    const P = 0.595;
+    // side-wall panel: face x, direction into the room (+1 west wall, −1 east wall), centre z, centre y
+    const sideP = (xf, dir, zc, yc, kind) => {
+      const t = kind === 'cr' ? 0.075 : 0.045;
+      rbox(t, P - 0.006, P - 0.006, xf + dir * t/2, yc, zc, kind === 'cr' ? CRM : WWM, kind === 'cr' ? 0.03 : 0.006);
+    };
+    // wall-parallel panel (rear or front wall): face z, direction into the room
+    const endP = (zf, dir, xc, yc) => rbox(P - 0.006, P - 0.006, 0.075, xc, yc, zf + dir * 0.0375, CRM, 0.03);
+    const zF = d => M.screenPlane - d;                                     // distance measured from the false wall
+    const rows = [0.6975, 1.2925, 1.8875];
+    // side walls, group 1 (2 × 3 CR) and group 2 (CR / Wavewood / CR)
+    for (const [xf, dir, g1, g2] of [[M.wx, 1, 1.05, 2.60], [M.cinW, -1, 1.00, 2.55]]) {
+      for (const c of [0, 1]) {
+        const z1 = zF(g1 + P/2 + c*P), z2 = zF(g2 + P/2 + c*P);
+        for (const y of rows) sideP(xf, dir, z1, y, 'cr');
+        sideP(xf, dir, z2, rows[0], 'cr'); sideP(xf, dir, z2, rows[1], 'ww'); sideP(xf, dir, z2, rows[2], 'cr');
+      }
+    }
+    // west wall above the riser: 2 × 2 Wavewood between the rear corner and the AC unit
+    for (const c of [0, 1]) for (const y of [1.0175, 1.6125]) sideP(M.wx, 1, M.divLine + 0.40 + P/2 + c*P, y, 'ww');
+    // rear wall: 1 × 2 CR at each end of the VicStrip
+    for (const xc of [f0 - 0.04 - P/2, f1 + 0.04 + P/2]) for (const y of [0.9975, 1.5925]) endP(M.divLine + 0.02, 1, xc, y);
+    // front wall, inside the 0.70 m cavity behind the AT screen: 4 × 3 CR
+    for (let c = 0; c < 4; c++) for (const y of [0.60, 1.25, 1.90]) endP(M.fz, -1, M.wx + 0.55 + P/2 + c * 0.835, y);
+    // Super Bass Extreme Ultra: 3 stacked in each front corner of the cavity (on a base)
+    const SBM = std({ color: 0x151515, roughness: 0.8, side: THREE.DoubleSide });
+    const tri = new THREE.Shape(); tri.moveTo(0, 0); tri.lineTo(0.42, 0); tri.lineTo(0, 0.42); tri.closePath();
+    for (const [cx, sx] of [[M.wx, 1], [M.ex2, -1]]) {
+      box(cx + (sx > 0 ? 0 : -0.42), cx + (sx > 0 ? 0.42 : 0), 0, 0.04, M.fz - 0.42, M.fz, std({ color: 0x222222, roughness: 0.7 }));
+      for (let k = 0; k < 3; k++) {
+        const g = new THREE.ExtrudeGeometry(tri, { depth: 0.585, bevelEnabled: false });
+        const m = new THREE.Mesh(g, SBM);
+        m.rotation.x = -Math.PI/2;                       // extrude upward
+        m.scale.set(sx, 1, 1);                           // legs along +x/−x and toward the room (−z)
+        m.position.set(cx, 0.04 + k * 0.595, M.fz);
+        m.castShadow = true; root.add(m);
+      }
+    }
+    label('Super Bass Extreme × 3 (front-west corner)', M.wx + 0.3, 1.95, M.fz - 0.3, 'note');
+    label('Super Bass Extreme × 3 here, where S1 goes', M.ex2 - 0.35, 1.95, M.fz - 0.3, 'note');
+    label('panels behind the screen: 12 Cinema Round', M.screenCx, 2.28, M.fz - 0.1, 'note');
+    label('this panel crosses the step', M.cinW - 0.1, 2.30, zF(1.00 + P/2), 'note');
+    label('Cinema Round Premium (grey) + Wavewood (oak)', M.wx + 0.12, 2.30, zF(2.0), 'note');
+  }
+  if (S.vic && S.ceil !== 'bare') {           // Vicycle 40, two layers on top of the ceiling board (only ~half the area per the listed quantity)
+    const vm = std({ color: 0x5f8f5a, roughness: 1, transparent: true, opacity: 0.75 });
+    box(M.wx + 0.3, M.cinW - 0.3, d.ceilH + 0.03, d.ceilH + 0.11, M.divLine + 0.3, M.screenPlane - 0.2, vm, false);
+    label('Vicycle 40 × 2 layers on the ceiling board (45 units ≈ half the ceiling)', M.screenCx, d.ceilH + 0.3, 8.5, 'note');
+  }
+
+  /* ---- furniture ---- */
+  if (S.furn) {
+    const sofaM = std({ color: 0x9b8b74, roughness: 0.95 });
+    const sofaD = std({ color: 0x877a66, roughness: 0.95 });
+    const mkSofa = (cx, cz, w, y0) => {
+      rbox(w, 0.30, 1.0, cx, y0 + 0.27, cz - 0.05, sofaM, 0.06);
+      rbox(w, 0.62, 0.26, cx, y0 + 0.62, cz - 0.44, sofaD, 0.07);
+      rbox(0.22, 0.50, 1.0, cx - w/2 + 0.11, y0 + 0.55, cz - 0.05, sofaD, 0.07);
+      rbox(0.22, 0.50, 1.0, cx + w/2 - 0.11, y0 + 0.55, cz - 0.05, sofaD, 0.07);
+      const nC = Math.max(2, Math.round(w / 0.8));
+      const cw = (w - 0.48) / nC;
+      for (let i = 0; i < nC; i++)
+        rbox(cw - 0.04, 0.16, 0.62, cx - w/2 + 0.24 + cw*(i + 0.5), y0 + 0.48, cz + 0.02, sofaM, 0.06);
+    };
+    // row 1 (floor): 2-seater with extendable leg rests (drawn extended)
+    const sx = M.screenCx, lz = d.lpZ;
+    // optional (only if space allows): small rug 2.0 x 1.3 m, wooden coffee table 0.9 x 0.5 m, two bean bags
+    box(sx - 1.0, sx + 1.0, 0.021, 0.028, lz + 1.10, lz + 2.40, std({ map: TEX.rug, roughness: 1 }), false);
+    const tblM = std({ map: TEX.oakMid, roughness: 0.55 });
+    rbox(0.90, 0.04, 0.50, sx, 0.36, lz + 1.70, tblM, 0.01);
+    for (const [ox, oz] of [[-0.40, -0.20], [0.40, -0.20], [-0.40, 0.20], [0.40, 0.20]])
+      box(sx + ox - 0.02, sx + ox + 0.02, 0.028, 0.34, lz + 1.70 + oz - 0.02, lz + 1.70 + oz + 0.02, tblM);
+    const bagM = std({ color: 0xd8cdb8, roughness: 1 });
+    for (const bx of [sx - 0.82, sx + 0.82]) {
+      const bag = new THREE.Mesh(new THREE.SphereGeometry(0.33, 24, 16), bagM);
+      bag.scale.set(1, 0.55, 1); bag.position.set(bx, 0.19, lz + 1.75); bag.castShadow = true; root.add(bag);
+    }
+    label('optional: small rug, coffee table, 2 bean bags', sx, 0.75, lz + 1.75, 'note');
+    mkSofa(sx, lz, S.sofaW, 0);
+    for (const scx of [sx - S.sofaW/4, sx + S.sofaW/4])                // extended footrests, one per seat
+      rbox(S.sofaW/2 - 0.28, 0.16, 0.52, scx, 0.32, lz + 0.72, sofaM, 0.05);
+    label('Row 1 — 2-seater, leg rests out', sx, 1.35, lz, 'note');
+    // row 2 (on riser): 4 individual seats
+    for (let i = 0; i < 4; i++) {
+      const scx = M.row2.cx + (i - 1.5) * 0.72, y0 = S.riserH, cz = M.row2.earZ - 0.05;
+      rbox(0.62, 0.26, 0.85, scx, y0 + 0.29, cz - 0.05, sofaM, 0.05);          // seat base
+      rbox(0.62, 0.68, 0.24, scx, y0 + 0.66, cz - 0.42, sofaD, 0.06);          // backrest
+      rbox(0.10, 0.42, 0.80, scx - 0.30, y0 + 0.52, cz - 0.06, sofaD, 0.04);   // arms
+      rbox(0.10, 0.42, 0.80, scx + 0.30, y0 + 0.52, cz - 0.06, sofaD, 0.04);
+      rbox(0.50, 0.14, 0.56, scx, y0 + 0.47, cz + 0.04, sofaM, 0.05);          // cushion
+    }
+    label('Row 2 — 4 seats', M.row2.cx, S.riserH + 1.45, M.row2.earZ, 'note');
+    // office — desks along the north wall east of the slider (door path stays clear), under the small window
+    const deskM = std({ map: TEX.oakMid, roughness: 0.55 });
+    const blackM = std({ color: 0x2a2a2e, roughness: 0.6 });
+    const chromeM = std({ color: 0x888890, roughness: 0.35, metalness: 0.7 });
+    const chairF = std({ color: 0x44464c, roughness: 0.85 });
+    const scrOn = SC.sun > 0 || SC.spots > 1;
+    const mkDesk = (cx) => {
+      rbox(1.40, 0.035, 0.70, cx, 0.735, 0.42, deskM, 0.008);
+      for (const lx of [-0.64, 0.64])
+        box(cx + lx - 0.025, cx + lx + 0.025, 0, 0.715, 0.10, 0.72, blackM);      // slab side legs
+      rbox(0.24, 0.015, 0.16, cx, 0.762, 0.20, blackM, 0.005);                    // monitor base
+      box(cx - 0.015, cx + 0.015, 0.77, 0.96, 0.19, 0.22, blackM);                // column
+      rbox(0.61, 0.37, 0.025, cx, 1.10, 0.21, std({ color: 0x0d0f14, roughness: 0.35,
+          emissive: scrOn ? 0x3a4a5c : 0x000000, emissiveIntensity: 1.2 }), 0.008); // 27" screen
+      rbox(0.42, 0.018, 0.14, cx - 0.06, 0.762, 0.55, std({ color: 0x3a3a3e, roughness: 0.7 }), 0.005); // keyboard
+      rbox(0.06, 0.022, 0.10, cx + 0.34, 0.762, 0.55, std({ color: 0x3a3a3e, roughness: 0.7 }), 0.01);  // mouse
+    };
+    const mkChair = (cx, cz) => {
+      const bas = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.31, 0.025, 5), blackM);
+      bas.position.set(cx, 0.035, cz); bas.castShadow = true; root.add(bas);      // 5-spoke base
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.33, 12), chromeM);
+      col.position.set(cx, 0.21, cz); col.castShadow = true; root.add(col);       // gas lift
+      rbox(0.48, 0.075, 0.46, cx, 0.44, cz, chairF, 0.03);                        // seat
+      const bk = rbox(0.46, 0.58, 0.07, cx, 0.82, cz + 0.25, chairF, 0.03);       // backrest, slight recline
+      bk.rotation.x = 0.10;
+      for (const ax of [-0.26, 0.26]) {
+        box(cx + ax - 0.012, cx + ax + 0.012, 0.44, 0.62, cz - 0.02, cz + 0.02, blackM);
+        rbox(0.05, 0.02, 0.24, cx + ax, 0.63, cz, blackM, 0.008);                 // armrests
+      }
+    };
+    mkDesk(4.25); mkDesk(5.85);
+    mkChair(4.25, 1.32); mkChair(5.85, 1.32);
+    // bookshelf on the east wall — open shelving with books
+    const shD1 = 6.57, shD2 = 6.87, shZ1 = 2.50, shZ2 = 3.70, shH = 1.55;
+    const shM = std({ map: TEX.oakMid, roughness: 0.6 });
+    box(shD1, shD2, 0, shH, shZ1, shZ1 + 0.022, shM);                             // sides
+    box(shD1, shD2, 0, shH, shZ2 - 0.022, shZ2, shM);
+    box(shD1, shD2, shH - 0.022, shH, shZ1, shZ2, shM);                           // top
+    box(shD1, shD2, 0.01, 0.032, shZ1, shZ2, shM);                                // bottom
+    box(shD2 - 0.015, shD2, 0.03, shH, shZ1, shZ2, std({ color: 0x8a7a62, roughness: 0.8 })); // back
+    box(shD1, shD2 - 0.02, 0.50, 0.522, shZ1, shZ2, shM);                         // shelves
+    box(shD1, shD2 - 0.02, 1.00, 1.022, shZ1, shZ2, shM);
+    const bookCols = [0xb5674c, 0x8a9871, 0xd8cbb0, 0x4a4a50, 0xa88d5f, 0x6d7f8a];
+    for (const [row, fill] of [[0.032, 0.92], [0.522, 0.78], [1.022, 0.55]]) {
+      let bz = shZ1 + 0.05;
+      for (let i = 0; bz < shZ1 + 0.05 + (shZ2 - shZ1 - 0.14) * fill; i++) {
+        const th = 0.028 + ((i * 7) % 5) * 0.006;
+        const bh = 0.19 + ((i * 13) % 7) * 0.013;
+        box(6.64, 6.84, row, row + bh, bz, bz + th,
+            std({ color: bookCols[i % bookCols.length], roughness: 0.9 }), false);
+        bz += th + 0.004;
+      }
+    }
+  }
+
+  /* ---- context ---- */
+  if (S.ctx) {
+    const steps = 14, run = (10.75 - 6.90)/steps, rise = M.slab/steps;
+    for (let i = 0; i < steps; i++) {
+      const zt = 6.90 + i*run, yt = M.slab - (i+1)*rise;
+      box(stairsX1, M.topW, Math.max(yt, 0), Math.max(yt, 0) + rise, zt, zt + run, CTX);
+    }
+    const sof = new THREE.Mesh(new THREE.PlaneGeometry(M.stairsW, 3.71*1.08), std({ color: 0x5a564e, transparent: true, opacity: 0.7 }));
+    sof.position.set(stairsX1 + M.stairsW/2, (M.slab + 0.25)/2 - 0.15, (6.499 + M.hallWallZ)/2);
+    sof.rotation.x = Math.PI/2 + Math.atan2(M.slab - 0.3, 3.71);
+    ceilGroup.add(sof);
+    label('stairs', stairsX1 + 0.6, 1.7, 8.3, 'note');
+    // under-stairs storage enclosure: thin wall steps down under the stringer on the
+    // corridor side, thin infills close it from the hallway; access via the office door
+    for (const [zs1, zs2, hs] of [[M.divLine, 6.50, 2.50], [6.50, 7.60, 1.95],
+                                  [7.60, 8.70, 1.40], [8.70, 9.60, 0.92], [9.60, M.hallWallZ, 0.55]])
+      box(stairsX1 - 0.05, stairsX1, 0, hs, zs1, zs2, NEW);
+    box(stairsX1, M.topW, 0, 0.50, M.hallWallZ, M.hallWallZ + M.hallWallTh, NEW); // hallway face, under the stair line
+    box(stairsX1 - 0.05, stairsX1, 0, 0.30, M.hallWallZ + M.hallWallTh, 10.62, NEW); // flank under the last treads
+    box(stairsX1 - 0.05, stairsX1, 0, 0.13, 10.62, 10.85, NEW);
+    label('under-stairs storage', stairsX1 + 0.55, 0.9, 8.6, 'note');
+    box(M.masonry.x2, M.topW, 0, 0.02, M.hallWallZ + M.hallWallTh, 12, std({ color: 0xb8b0a0, roughness: 0.9 }));
+    label('hallway', 5.7, 0.3, 11.2, 'note');
+    const lz1 = 12 + M.laundry.off, lz2 = lz1 + M.laundry.d;
+    box(M.masonry.x2, M.masonry.x2 + M.laundry.w, 0, 0.02, lz1, lz2, std({ color: 0xb8b0a0, roughness: 0.9 }));
+    box(M.masonry.x1, M.masonry.x2, 0, M.slab, 12, lz2 + T, CTX);
+    box(M.masonry.x2 + M.laundry.w, M.masonry.x2 + M.laundry.w + T, 0, M.slab, lz1, lz2 + T, CTX);
+    box(M.masonry.x2, M.masonry.x2 + M.laundry.w, 0, M.slab, lz2, lz2 + T, CTX);
+    box(M.masonry.x2 + 1.0, M.topW, 0, M.slab, 12, lz1, CTX);
+    label('laundry', M.masonry.x2 + M.laundry.w/2, 0.3, (lz1 + lz2)/2, 'note');
+  }
+
+  /* ---- dimensions ---- */
+  dim([0, 0.06, 10.6], [M.cinW, 0.06, 10.6], `${fmt(M.cinW)} raw`);
+  dim([0.22, 0.06, M.divLine], [0.22, 0.06, 12], fmt(12 - M.divLine));
+  dim([M.pj.x, M.pj.lens + 0.14, M.pj.z], [M.pj.x, M.pj.lens + 0.14, M.screenPlane], `throw ${fmt(d.throw_)}`);
+  dim([M.screenCx - 0.6, M.lpEar, d.lpZ], [M.screenCx - 0.6, M.lpEar, M.screenPlane], `view ${fmt(S.viewDist)}`);
+  dim([1.6, S.riserH + 0.05, M.divLine + 0.05], [1.6, S.riserH + 0.05, M.riser.z2], `riser ${fmt(M.riser.z2 - M.divLine)}`);
+
+  updateStats(d);
+}
+
+/* ============ STATS ============ */
+function updateStats(d) {
+  const chk = (ok, txt) => `<span class="${ok ? 'ok' : 'bad'}">${ok ? '✓' : '⚠'} ${txt}</span>`;
+  document.getElementById('stats').innerHTML =
+    `<span class="sl">Cinema</span> <span class="sv">${fmt(12 - M.divLine)} m deep</span> <span class="sl">(wall beside pillar) · to screen</span> <span class="sv">${fmt(M.screenPlane - M.divLine)} m</span><br>` +
+    `<span class="sl">Screen</span> <span class="sv">${S.screen}" — ${fmt(d.W)} × ${fmt(d.H)} m</span>, <span class="sl">top</span> <span class="sv">${fmt(d.top)}</span><br>` +
+    chk(d.ceilH - d.top >= 0.10, `ceiling margin ${fmt(d.ceilH - d.top)} m (≥ 0.10)`) + '<br>' +
+    chk(d.throw_ >= d.thrMin && d.throw_ <= d.thrMax, `NZ500 throw ${fmt(d.throw_)} m (${fmt(d.thrMin)}–${fmt(d.thrMax)})`) + '<hr>' +
+    `<span class="sl">Row 1</span> <span class="sv">${fmt(S.viewDist)} m · ${d.fov.toFixed(0)}°</span> <span class="sl">· Row 2</span> <span class="sv">${fmt(d.r2View)} m · ${d.fov2.toFixed(0)}°</span><br>` +
+    chk(d.sight >= 0, `row-2 sightline over row-1 heads ${d.sight >= 0 ? '+' : ''}${(d.sight*100).toFixed(0)} cm`) + '<br>' +
+    chk(d.headroom >= 1.90, `riser headroom ${fmt(d.headroom)} m standing`) + '<br>' +
+    chk(d.aisle >= 0.35, `row gap (row-1 back → riser) ${fmt(d.aisle)} m`) + '<br>' +
+    chk(d.sideClear >= 0.5, `row-1 side clearance ${fmt(d.sideClear)} m`) + '<hr>' +
+    `<span class="sl">Finished width</span> <span class="sv">${fmt(M.cinW - M.wx)} m</span> <span class="sl">(rear zone) ·</span> <span class="sv">${fmt(M.ex2 - M.wx)} m</span> <span class="sl">(screen zone)</span><br>` +
+    chk(Math.abs(d.offC) < 0.03, `screen ${(Math.abs(d.offC)*100).toFixed(0)} cm off the screen-zone centre (drawn centred by Univicoustic)`) + '<hr>' +
+    `<span class="sl">Univicoustic V1:</span> <span class="sv">36</span> <span class="sl">Cinema Round ·</span> <span class="sv">8</span> <span class="sl">Wavewood ·</span> <span class="sv">6</span> <span class="sl">Super Bass Extreme ·</span> <span class="sv">5</span> <span class="sl">VicStrip ·</span> <span class="sv">8</span> <span class="sl">Flat Panel PET ·</span> <span class="sv">45</span> <span class="sl">Vicycle 40</span><br>` +
+    `<span class="bad">⚠ west wall: bottom-row panels behind our sideboard + rack</span><br>` +
+    `<span class="bad">⚠ front-east corner: bass traps where S1 goes</span><br>` +
+    `<span class="bad">⚠ east wall: first panel column crosses the step</span><br>` +
+    `<span class="sl">Panel positions are estimated from their renders (nothing is dimensioned). Speakers on posts/frame as agreed by email; their renders show plain stands.</span>`;
+}
+
+/* ============ CAMERA / WALK ============ */
+window.setView = function(name) {
+  if (walk) exitWalk();
+  const v = {
+    overview: { p: [15, 11, 18],  t: [3.4, 0.6, 7.0] },
+    top:      { p: [3.45, 24, 7.51], t: [3.45, 0, 7.5] },
+    cinema:   { p: [M.cinW - 0.35, 2.15, M.divLine + 0.30], t: [M.screenCx - 0.4, 1.1, 11.0] },
+    back:     { p: [M.wx + 0.45, 1.75, 10.9], t: [M.screenCx + 0.3, 1.2, M.divLine] },
+    lp:       { p: [M.screenCx, M.lpEar, derived().lpZ], t: [M.screenCx, 1.5, M.screenPlane] },
+    row2:     { p: [M.row2.cx, derived().r2Ear, M.row2.earZ], t: [M.screenCx, 1.5, M.screenPlane] },
+    office:   { p: [3.45, 2.5, 9.0], t: [3.45, 1.0, 2.2] },
+  }[name];
+  camera.position.set(...v.p);
+  orbit.target.set(...v.t);
+  orbit.update();
+};
+function enterWalk() {
+  savedCam = { p: camera.position.clone(), t: orbit.target.clone() };
+  camera.position.set(2.13, 1.6, derived().lpZ + 0.6);
+  camera.lookAt(2.13, 1.4, M.screenPlane);
+  orbit.enabled = false;
+  walk = true;
+  plc.lock();
+}
+function exitWalk() {
+  walk = false;
+  orbit.enabled = true;
+  if (savedCam) { camera.position.copy(savedCam.p); orbit.target.copy(savedCam.t); orbit.update(); }
+}
+document.getElementById('walkBtn').addEventListener('click', enterWalk);
+plc.addEventListener('unlock', () => { if (walk) exitWalk(); });
+
+/* ============ UI ============ */
+const sceneBtns = document.getElementById('sceneBtns');
+for (const [k, sc] of Object.entries(SCENES)) {
+  const b = document.createElement('button');
+  b.textContent = sc.name;
+  b.dataset.k = k;
+  if (k === S.scene) b.classList.add('on');
+  b.addEventListener('click', () => {
+    S.scene = k;
+    sceneBtns.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.k === k));
+    bloom.strength = k === 'day' || k === 'clean' ? 0.18 : 0.45;
+    scheduleBuild();
+  });
+  sceneBtns.appendChild(b);
+}
+
+let pending = false;
+function scheduleBuild() {
+  if (pending) return;
+  pending = true;
+  requestAnimationFrame(() => { pending = false; build(); });
+}
+function bindRange(id, key, unit, intVal = false) {
+  const el = document.getElementById(id), out = document.getElementById(id + 'V');
+  el.addEventListener('input', () => {
+    S[key] = intVal ? parseInt(el.value) : parseFloat(el.value);
+    out.textContent = intVal ? `${S[key]}${unit}` : `${S[key].toFixed(2)}${unit}`;
+    scheduleBuild();
+  });
+}
+bindRange('screen', 'screen', '"', true);
+bindRange('viewDist', 'viewDist', 'm');
+bindRange('sofaW', 'sofaW', 'm');
+bindRange('riserH', 'riserH', 'm');
+bindRange('divTh', 'divTh', 'm');
+bindRange('eastTh', 'eastTh', 'm');
+document.getElementById('ceil').addEventListener('change', e => { S.ceil = e.target.value; scheduleBuild(); });
+for (const [id, key] of [['tLabels','labels'],['tDims','dims'],['tXray','xray'],
+                         ['tCeil','showCeil'],['tFurn','furn'],['tCtx','ctx'],['tStars','stars'],
+                         ['tTreat','treat'],['tStore','store'],['tVic','vic']]) {
+  document.getElementById(id).addEventListener('change', e => { S[key] = e.target.checked; scheduleBuild(); });
+}
+
+/* ============ LOOP ============ */
+const keys = new Set();
+addEventListener('keydown', e => keys.add(e.key.toLowerCase()));
+addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (walk) {
+    const sp = (keys.has('shift') ? 4.2 : 2.2) * dt;
+    if (keys.has('w')) plc.moveForward(sp);
+    if (keys.has('s')) plc.moveForward(-sp);
+    if (keys.has('d')) plc.moveRight(sp);
+    if (keys.has('a')) plc.moveRight(-sp);
+    // step up onto the riser (tread beside the door is half height; landing stays floor level)
+    const p = camera.position;
+    let lift = 0;
+    if (p.z > M.divLine && p.x > 0 && p.x < M.cinW) {
+      if (p.x < M.riser.cutX && p.z < M.riser.z2) lift = S.riserH;
+      else if (p.x >= M.riser.cutX && p.z < M.door.z1) lift = S.riserH / 2;
+    }
+    camera.position.y = 1.6 + lift;
+  } else {
+    const sp = 6 * dt;
+    const fwd = new THREE.Vector3().subVectors(orbit.target, camera.position);
+    fwd.y = 0; fwd.normalize();
+    const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+    const mv = new THREE.Vector3();
+    if (keys.has('w') || keys.has('arrowup')) mv.add(fwd);
+    if (keys.has('s') || keys.has('arrowdown')) mv.sub(fwd);
+    if (keys.has('d') || keys.has('arrowright')) mv.add(right);
+    if (keys.has('a') || keys.has('arrowleft')) mv.sub(right);
+    if (mv.lengthSq()) {
+      mv.normalize().multiplyScalar(sp);
+      camera.position.add(mv); orbit.target.add(mv);
+    }
+    orbit.update();
+  }
+  ceilGroup.visible = walk || camera.position.y < 3.1;
+  composer.render();
+  labelRenderer.render(scene, camera);
+}
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+  labelRenderer.setSize(innerWidth, innerHeight);
+});
+
+// optional URL hash, e.g. #view=cinema&scene=day&labels=0 (handy for sharing a specific view)
+const HP = new URLSearchParams(location.hash.slice(1));
+if (HP.get('scene') && SCENES[HP.get('scene')]) {
+  S.scene = HP.get('scene');
+  sceneBtns.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.k === S.scene));
+  bloom.strength = S.scene === 'day' || S.scene === 'clean' ? 0.18 : 0.45;
+}
+if (HP.get('labels') === '0') { S.labels = false; document.getElementById('tLabels').checked = false; }
+build();
+setView(HP.get('view') || 'overview');
+animate();
+</script>
+</body>
+</html>
