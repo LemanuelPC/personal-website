@@ -38,9 +38,10 @@ ErrorDocument 404 /404.html
 # The PDF carries the same text as /resume/, so Google saw two copies and
 # indexed neither. A canonical Link header (the PDF equivalent of the tag)
 # names the page as the one to index and pools both URLs' signals into it.
+# Single quotes outside: LiteSpeed keeps backslash escapes literally.
 <IfModule mod_headers.c>
 	<Files "resume.pdf">
-		Header set Link "<https://lepc.dev/resume/>; rel=\"canonical\""
+		Header set Link '<https://lepc.dev/resume/>; rel="canonical"'
 	</Files>
 </IfModule>
 
