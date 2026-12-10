@@ -44,19 +44,20 @@
 					role: 'Senior Full Stack Developer',
 					period: 'Jun 2026 - present',
 					bullets: [
-						"Sole developer of TOConline, the company's licensed Odoo connector for Portuguese invoicing: rebuilt its sync and licensing, and added ~19k lines of tests.",
-						"Moved Village du Soir onto Odoo.sh by refactoring Redis-dependent features onto PostgreSQL, then launched the v2 app and handed it to the client.",
-						'Delivered Odoo projects for 8 Swiss and Portuguese clients, including a Jobber migration, an Odoo 12 to 19 upgrade, and a SaaS to on-premise move.',
-						"Built VoIP calling and offline-first workflows for Pulso, the company's field-workforce app.",
-						'Review code, mentor new developers, write estimates, and work directly with PMs and clients.'
+						"Sole developer of TOConline, the company's licensed Odoo connector for Portuguese invoicing: 52 releases in 5 months, a resumable sync for large first imports, and locks against duplicate certified invoices.",
+						'Upgraded a Swiss manufacturer from Odoo 12 to 19 in one jump (60k+ records, stock matched per lot) and moved another client from Odoo Online to on-premise.',
+						'Replaced Jobber and Winbiz with Odoo for a Swiss cleaning firm, turning 315 jobs into ~8,900 scheduled visits across 201 geocoded sites.',
+						"Built native calls that ring locked phones (CallKit, Android Telecom) and an exactly-once offline sync for Pulso, the company's field-workforce app.",
+						'Moved Village du Soir to Odoo.sh by porting Redis features to PostgreSQL, then led its festival go-live.',
+						'Conduct code reviews, mentor junior developers, scope and estimate projects, and collaborate directly with project managers and 11 clients.'
 					]
 				},
 				{
 					role: 'Full Stack Developer',
 					period: 'Dec 2024 - May 2026',
 					bullets: [
-						'Created 33 of 45 custom modules for Village du Soir, an Odoo 18 platform for a Geneva venue: booking, loyalty, and a POS suite on 42 Adyen terminals, 400k+ orders.',
-						"Built the v2 app solo, choosing the stack (TypeScript, Expo) and refining the client's design: 62 screens in half the code of v1, with over-the-air updates.",
+						'Created 33 of 45 custom Odoo 18 modules for Village du Soir, a Geneva venue: booking, loyalty, and a POS suite on 42 Adyen terminals.',
+						"Chose the stack and built the v2 Expo app solo: 60+ screens in half the code of v1.",
 						"Built TOConline's first sync engine and licensing, plus Odoo 18 migrations for Delphica and Rochat Industrie."
 					]
 				}
@@ -170,10 +171,9 @@
 					<section>
 						<h2>Profile</h2>
 						<p>
-							Senior full-stack developer building production ERP, web and mobile systems in Python
-							and TypeScript: custom Odoo modules, React Native apps, payment integrations and data
-							migrations. I own projects end to end, from client requirements and estimates through
-							architecture and code review to deployment.
+							Senior full-stack developer building production ERP, web and mobile applications with
+							Python and TypeScript. Experienced in end-to-end project ownership, from architecture and
+							development to deployment, with a focus on business integrations and data migrations.
 						</p>
 					</section>
 
