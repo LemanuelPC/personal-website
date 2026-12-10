@@ -7,7 +7,7 @@ export const SITE_NAME = 'Luís Carvalho';
 
 // Absolute, because Open Graph consumers do not resolve relative URLs.
 export const OG_IMAGE = `${SITE_URL}/og.png`;
-export const OG_IMAGE_ALT = 'Luís Carvalho - Software Developer, lepc.dev';
+export const OG_IMAGE_ALT = 'Luís Carvalho - Senior Full Stack Developer, lepc.dev';
 
 // Trailing slashes to match `trailingSlash: 'always'`, so the sitemap, the
 // canonical tags and the files the host actually serves are the same URLs.
@@ -24,17 +24,16 @@ export const personSchema = {
 	name: 'Luís Carvalho',
 	url: SITE_URL,
 	image: absolute('/photo-luis.webp'),
-	jobTitle: 'Full Stack Developer',
+	jobTitle: 'Senior Full Stack Developer',
 	description:
-		'Full-stack developer building production ERP, web and mobile systems: custom Odoo modules in Python, React Native apps in TypeScript.',
+		'Senior full stack developer in Porto building production ERP, web and mobile apps with Python and TypeScript: Odoo modules, integrations and React Native.',
 	email: 'mailto:prazerescarvalho@gmail.com',
 	worksFor: { '@type': 'Organization', name: 'Eclypsys' },
 	alumniOf: [
 		{ '@type': 'EducationalOrganization', name: 'Code for All_' },
-		{ '@type': 'EducationalOrganization', name: 'Faculdade de Letras da Universidade do Porto' },
 		{ '@type': 'EducationalOrganization', name: 'Faculdade de Ciências da Universidade do Porto' }
 	],
-	address: { '@type': 'PostalAddress', addressCountry: 'PT' },
+	address: { '@type': 'PostalAddress', addressLocality: 'Porto', addressCountry: 'PT' },
 	knowsLanguage: ['en', 'pt'],
 	knowsAbout: [
 		'Python',
@@ -60,6 +59,18 @@ export const personSchema = {
 		'Full-stack web development'
 	],
 	sameAs: ['https://github.com/LemanuelPC', 'https://www.linkedin.com/in/le-pc/']
+};
+
+// Google's profile-page type: tells search the home page is about one person,
+// the Person node above, rather than a site that merely mentions him.
+export const profilePageSchema = {
+	'@type': 'ProfilePage',
+	'@id': `${SITE_URL}/#profile`,
+	url: absolute('/'),
+	name: 'Luís Carvalho - Senior Full Stack Developer',
+	inLanguage: 'en',
+	mainEntity: { '@id': `${SITE_URL}/#luis-carvalho` },
+	isPartOf: { '@id': `${SITE_URL}/#website` }
 };
 
 export const websiteSchema = {

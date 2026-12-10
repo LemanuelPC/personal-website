@@ -9,7 +9,7 @@
 
 <Seo
 	title="Work - Luís Carvalho"
-	description="All shipped work across products and platforms."
+	description="Shipped work by Luís Carvalho: the Odoo platform and mobile app behind a Geneva venue, a data pipeline for a 100+ member guild, and portfolio websites."
 />
 
 <SubPage title="Work." subtitle="All shipped work across products and platforms.">

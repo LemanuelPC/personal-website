@@ -20,7 +20,7 @@
 
 	<meta property="og:type" content="website" />
 	<meta property="og:site_name" content={SITE_NAME} />
-	<meta property="og:locale" content="en" />
+	<meta property="og:locale" content="en_US" />
 	<meta property="og:url" content={canonical} />
 	<meta property="og:title" content={title} />
 	<meta property="og:description" content={description} />

@@ -62,7 +62,7 @@ const html = `<!doctype html><meta charset="utf-8"><style>
 <div class="strip">${'<i></i>'.repeat(48)}</div>
 <span class="mark">${mark}</span>
 <h1>Luís Carvalho<span class="dot">.</span></h1>
-<p>Software developer</p>
+<p>Senior Full Stack Developer</p>
 <span class="url">lepc.dev</span>`;
 
 const browser = await puppeteer.launch({ executablePath, headless: 'new' });

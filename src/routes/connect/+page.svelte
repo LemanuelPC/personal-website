@@ -43,7 +43,7 @@
 
 <Seo
 	title="Connect - Luís Carvalho"
-	description="Let’s connect. Email me or find me on GitHub and LinkedIn."
+	description="Get in touch with Luís Carvalho, a senior full stack developer based in Porto, Portugal: email, GitHub and LinkedIn, for work, collaboration or tech talk."
 />
 
 <section class="connect">

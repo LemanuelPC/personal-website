@@ -9,7 +9,7 @@
 
 <Seo
 	title="Play - Luís Carvalho"
-	description="Experiments, prototypes, and things I made for fun."
+	description="Side projects by Luís Carvalho: a self-hosted karaoke system with ML vocal separation, networked Java games, a real-time chatroom and game-save sync."
 />
 
 <SubPage title="Play." subtitle="Experiments, prototypes, and things I made for fun.">

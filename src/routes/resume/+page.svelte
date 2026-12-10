@@ -119,7 +119,7 @@
 
 <Seo
 	title="Résumé - Luís Carvalho"
-	description="Résumé of Luís Carvalho, software developer."
+	description="Résumé of Luís Carvalho, Senior Full Stack Developer at Eclypsys: Odoo ERP, integrations, data migrations and React Native apps. Downloadable A4 PDF."
 />
 
 <section class="resume">

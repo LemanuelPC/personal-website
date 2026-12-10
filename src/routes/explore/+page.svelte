@@ -42,7 +42,7 @@
 
 <Seo
 	title="Explore - Luís Carvalho"
-	description="Best runs. A curated selection of work worth replaying."
+	description="Best runs: a curated selection of Luís Carvalho's strongest work, from a production Odoo and React Native platform to a self-hosted karaoke system."
 />
 
 <SubPage title="Best runs." subtitle="A curated selection of work worth replaying." mobilePortrait>

@@ -3,7 +3,7 @@
 	import heroArtMobile from '$lib/assets/hero-illustration-mobile.svg?raw';
 	import NavLinks from '$lib/components/NavLinks.svelte';
 	import Seo from '$lib/components/Seo.svelte';
-	import { personSchema, websiteSchema } from '$lib/seo';
+	import { personSchema, profilePageSchema, websiteSchema } from '$lib/seo';
 
 	const heroArtLabel =
 		'Isometric illustration on a seven by seven grid: a laptop, a handheld games console, ' +
@@ -12,9 +12,9 @@
 </script>
 
 <Seo
-	title="Luís Carvalho - Software Developer"
-	description="Full-stack developer building production ERP, web and mobile systems: custom Odoo modules in Python, React Native apps in TypeScript."
-	schema={{ '@context': 'https://schema.org', '@graph': [personSchema, websiteSchema] }}
+	title="Luís Carvalho - Senior Full Stack Developer"
+	description="Senior full stack developer in Porto building production ERP, web and mobile apps with Python and TypeScript: Odoo modules, integrations and React Native."
+	schema={{ '@context': 'https://schema.org', '@graph': [profilePageSchema, personSchema, websiteSchema] }}
 />
 
 <section class="hero">
@@ -26,7 +26,7 @@
 		<h1>
 			Hi, <br class="br-desktop" />I’m <br class="br-mobile" />Luís<span class="dot">.</span>
 		</h1>
-		<p class="tagline">A software developer.</p>
+		<p class="tagline">A senior full stack developer.</p>
 	</div>
 
 	<div class="art">
