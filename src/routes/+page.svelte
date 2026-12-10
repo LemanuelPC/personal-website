@@ -36,7 +36,7 @@
 		<div class="art-desktop" role="img" aria-label={heroArtLabel}>{@html heroArt}</div>
 		<div class="art-mobile" role="img" aria-label={heroArtLabel}>{@html heroArtMobile}</div>
 		<div class="explore-pill">
-			<a class="keycap" href="/explore">
+			<a class="keycap" href="/explore/">
 				Explore
 				<svg viewBox="0 0 5.0193 6.435" aria-hidden="true">
 					<path

@@ -137,7 +137,7 @@
 		<span class="piece gold-m" aria-hidden="true">{@html pieceGoldMobile}</span>
 
 		<div class="resume-pill">
-			<a class="keycap" href="/resume">
+			<a class="keycap" href="/resume/">
 				Load résumé
 				<svg viewBox="0 0 5.0193 6.435" aria-hidden="true">
 					<path
